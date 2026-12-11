@@ -73,9 +73,14 @@ SESSION_COOKIE_NAME = "akademi_session"
 SESSION_TTL_SECONDS = 8 * 60 * 60  # 8 jam
 QUIZ_ATTEMPT_TTL_SECONDS = 2 * 60 * 60  # 2 jam
 MODULE_MIN_READ_SECONDS = max(0, int(os.environ.get("MODULE_MIN_READ_SECONDS", "60")))
+LOGIN_WINDOW_SECONDS = 10 * 60  # 10 minit
+LOGIN_MAX_FAILURES = 5
 
 SESSIONS: dict[str, dict[str, Any]] = {}
 SESSIONS_LOCK = threading.Lock()
+
+ADMIN_LOGIN_FAILURES: dict[str, list[float]] = {}
+ADMIN_LOGIN_LOCK = threading.Lock()
 
 QUIZ_ATTEMPTS: dict[str, dict[str, Any]] = {}
 QUIZ_ATTEMPTS_LOCK = threading.Lock()
@@ -94,6 +99,14 @@ def is_valid_email(email: str) -> bool:
 def is_valid_http_url(url: str) -> bool:
     parsed = urllib.parse.urlparse(url or "")
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+
+
+def csv_safe_cell(value: Any) -> str:
+    """Neutralkan awalan formula Excel/CSV (=, +, -, @, tab, CR) bagi mengelakkan CSV injection."""
+    text = "" if value is None else str(value)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text
 
 
 def create_session(user_info: dict[str, Any]) -> str:
@@ -332,13 +345,54 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
     def _current_user(self) -> Optional[dict[str, Any]]:
         return get_session(self._get_cookie_token())
 
+    def _client_ip(self) -> str:
+        cf_ip = (self.headers.get("CF-Connecting-IP") or "").strip()
+        if cf_ip:
+            return cf_ip
+        xff = (self.headers.get("X-Forwarded-For") or "").strip()
+        if xff:
+            return xff.split(",")[0].strip()
+        return self.client_address[0] if self.client_address else "unknown"
+
+    def _is_https_request(self) -> bool:
+        proto = (self.headers.get("X-Forwarded-Proto") or "").strip().lower()
+        if proto == "https":
+            return True
+        cf_visitor = self.headers.get("CF-Visitor") or ""
+        return '"https"' in cf_visitor.lower()
+
+    def _build_session_cookie(self, token: str, max_age: int) -> str:
+        secure_attr = "; Secure" if self._is_https_request() else ""
+        return (
+            f"{SESSION_COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; Path=/; "
+            f"Max-Age={max_age}{secure_attr}"
+        )
+
+    def _send_security_headers(self, include_csp: bool = False) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        if include_csp:
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; "
+                "script-src 'self'; "
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                "font-src 'self' https://fonts.gstatic.com; "
+                "img-src 'self' data: https://api.qrserver.com; "
+                "connect-src 'self'; "
+                "frame-ancestors 'none'; "
+                "base-uri 'self'; "
+                "form-action 'self'",
+            )
+
     def _send_json(self, status: int, payload: Any, extra_headers: Optional[dict[str, str]] = None) -> None:
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
+        self._send_security_headers(include_csp=False)
         if extra_headers:
             for k, v in extra_headers.items():
                 self.send_header(k, v)
@@ -355,7 +409,7 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("X-Content-Type-Options", "nosniff")
+        self._send_security_headers(include_csp=content_type.startswith("text/html"))
         if extra_headers:
             for k, v in extra_headers.items():
                 self.send_header(k, v)
@@ -598,10 +652,18 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             my_regs = []
             my_certs = []
 
+        storage_info = dict(STORAGE.status_info())
+        if not (user and user.get("role") == "admin"):
+            storage_info["note"] = (
+                "Storan Google Drive aktif."
+                if storage_info.get("mode") == "gdrive"
+                else "Storan pelayan tempatan aktif."
+            )
+
         self._send_json(
             200,
             {
-                "storage": STORAGE.status_info(),
+                "storage": storage_info,
                 "usingDefaultAdminPass": USING_DEFAULT_ADMIN_PASS,
                 "user": user,
                 "courses": courses,
@@ -617,14 +679,36 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
 
         role = str(body.get("role", "")).strip()
         if role == "admin":
+            client_ip = self._client_ip()
+            now = time.time()
+            with ADMIN_LOGIN_LOCK:
+                recent = [
+                    ts for ts in ADMIN_LOGIN_FAILURES.get(client_ip, []) if now - ts < LOGIN_WINDOW_SECONDS
+                ]
+                ADMIN_LOGIN_FAILURES[client_ip] = recent
+                if len(recent) >= LOGIN_MAX_FAILURES:
+                    retry_after = max(1, int(LOGIN_WINDOW_SECONDS - (now - recent[0])))
+                    self._send_json(
+                        429,
+                        {"error": "Terlalu banyak cubaan log masuk Admin yang gagal. Sila cuba lagi sebentar lagi."},
+                        extra_headers={"Retry-After": str(retry_after)},
+                    )
+                    return
+
             username = str(body.get("username", "")).strip()
             password = str(body.get("password", ""))
             if not (
                 secrets.compare_digest(username, ADMIN_USERNAME)
                 and secrets.compare_digest(password, ADMIN_PASSWORD)
             ):
+                with ADMIN_LOGIN_LOCK:
+                    ADMIN_LOGIN_FAILURES.setdefault(client_ip, []).append(time.time())
                 self._send_json(401, {"error": "Nama pengguna atau kata laluan Admin tidak sah."})
                 return
+
+            with ADMIN_LOGIN_LOCK:
+                ADMIN_LOGIN_FAILURES.pop(client_ip, None)
+
             user_info = {
                 "role": "admin",
                 "displayName": "Admin Latihan",
@@ -654,12 +738,12 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             return
 
         token = create_session(user_info)
-        cookie_header = f"{SESSION_COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={SESSION_TTL_SECONDS}"
+        cookie_header = self._build_session_cookie(token, SESSION_TTL_SECONDS)
         self._send_json(200, {"user": user_info}, extra_headers={"Set-Cookie": cookie_header})
 
     def _handle_logout(self) -> None:
         delete_session(self._get_cookie_token())
-        cookie_header = f"{SESSION_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
+        cookie_header = self._build_session_cookie("", 0)
         self._send_json(200, {"ok": True}, extra_headers={"Set-Cookie": cookie_header})
 
     def _handle_generate_course(self) -> None:
@@ -1357,7 +1441,8 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Fail asal tidak lagi wujud dalam storan."})
             return
         except Exception as exc:
-            self._send_json(500, {"error": f"Gagal memuat turun fail daripada storan: {exc}"})
+            print(f"[Portal] Ralat muat turun bahan {material_id}: {exc}")
+            self._send_json(500, {"error": "Gagal memuat turun fail daripada storan buat masa ini."})
             return
 
         file_name = target_mat.get("fileName", "nota")
@@ -1453,9 +1538,7 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
                 "staffDept": staff_dept,
             }
             token = create_session(staff_user)
-            headers["Set-Cookie"] = (
-                f"{SESSION_COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={SESSION_TTL_SECONDS}"
-            )
+            headers["Set-Cookie"] = self._build_session_cookie(token, SESSION_TTL_SECONDS)
 
         self._send_json(201, {"registration": created_holder["registration"]}, extra_headers=headers)
 
@@ -1590,11 +1673,11 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         for r in rows:
             writer.writerow(
                 [
-                    r["staffId"],
-                    r["staffName"],
-                    r["staffDept"],
-                    r["courseCode"],
-                    r["courseTitle"],
+                    csv_safe_cell(r["staffId"]),
+                    csv_safe_cell(r["staffName"]),
+                    csv_safe_cell(r["staffDept"]),
+                    csv_safe_cell(r["courseCode"]),
+                    csv_safe_cell(r["courseTitle"]),
                     r["durationHours"],
                     r["completedModules"],
                     r["totalModules"],
@@ -1602,8 +1685,8 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
                     r["attempts"],
                     "" if r["bestScore"] is None else r["bestScore"],
                     "Lulus & Bersijil" if r["passed"] else "Sedang Belajar",
-                    r["certificateId"] or "",
-                    r["issuedAt"],
+                    csv_safe_cell(r["certificateId"] or ""),
+                    csv_safe_cell(r["issuedAt"]),
                 ]
             )
         csv_bytes = ("\ufeff" + output.getvalue()).encode("utf-8")
@@ -1632,14 +1715,14 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         for r in data.get("registrations", []):
             writer.writerow(
                 [
-                    r.get("courseCode", ""),
-                    r.get("courseTitle", ""),
-                    r.get("staffName", ""),
-                    r.get("staffId", ""),
-                    r.get("staffEmail", ""),
-                    r.get("staffDept", ""),
-                    r.get("supervisorEmail", ""),
-                    r.get("registeredAt", ""),
+                    csv_safe_cell(r.get("courseCode", "")),
+                    csv_safe_cell(r.get("courseTitle", "")),
+                    csv_safe_cell(r.get("staffName", "")),
+                    csv_safe_cell(r.get("staffId", "")),
+                    csv_safe_cell(r.get("staffEmail", "")),
+                    csv_safe_cell(r.get("staffDept", "")),
+                    csv_safe_cell(r.get("supervisorEmail", "")),
+                    csv_safe_cell(r.get("registeredAt", "")),
                 ]
             )
 

@@ -2072,9 +2072,8 @@ async function openCertificateModal(certId) {
           src="${qrSrc}"
           alt="Kod QR Pengesahan Sijil ${escapeHtml(cert.id)}"
           class="cert-qr-img"
+          id="certQrImg"
           style="display:none"
-          onload="this.style.display='block'"
-          onerror="this.style.display='none'"
         />
         <div class="cert-verify-text">
           <strong>Pengesahan Ketulenan Sijil</strong>
@@ -2083,6 +2082,16 @@ async function openCertificateModal(certId) {
         </div>
       </div>
     `;
+
+    const qrImg = document.getElementById("certQrImg");
+    if (qrImg) {
+      qrImg.addEventListener("load", () => {
+        qrImg.style.display = "block";
+      });
+      qrImg.addEventListener("error", () => {
+        qrImg.style.display = "none";
+      });
+    }
 
     els.certificateDialog.showModal();
   } catch (err) {
