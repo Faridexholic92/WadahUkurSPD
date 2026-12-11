@@ -1,0 +1,18 @@
+# Rahsia & konfigurasi setempat (JANGAN push ke GitHub)
+.env
+service-account.json
+service-account*.json
+*.pem
+*.key
+
+# Data & muat naik setempat
+data/
+
+# Cache Python & sistem operasi
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.DS_Store
+Thumbs.db

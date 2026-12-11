@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WadahUkur Seksyen Penawanan Data — Portal Latihan &amp; Bahan Kursus Dalaman</title>
+  <meta
+    name="description"
+    content="Portal interaktif kursus dalaman kakitangan. Semak jadual latihan, muat turun nota kursus, daftar penyertaan, dan urus bahan melalui Panel Admin."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#katalog">Langkau ke katalog kursus</a>
+
+  <!-- Header -->
+  <header class="site-header" id="utama">
+    <div class="container header-inner">
+      <a class="brand" href="#utama" aria-label="WadahUkur Seksyen Penawanan Data — Laman Utama">
+        <span class="brand-mark" aria-hidden="true">WU</span>
+        <span class="brand-text">
+          <span class="brand-name">WadahUkur Seksyen Penawanan Data</span>
+          <span class="brand-sub">Portal Latihan &amp; Bahan Kursus Dalaman</span>
+        </span>
+      </a>
+
+      <nav class="primary-nav" id="primaryNav" aria-label="Navigasi utama">
+        <a href="#pembelajaran-saya">Sedang Diikuti</a>
+        <a href="#katalog">Katalog Kursus</a>
+        <a href="#proses">Cara Pendaftaran</a>
+        <a href="#soalan-lazim">Soalan Lazim</a>
+      </nav>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn btn-quiet"
+          id="openRegistrationsBtn"
+          aria-haspopup="dialog"
+          aria-controls="registrationsDialog"
+        >
+          <span>Pendaftaran Saya</span>
+          <span class="count-pill" id="registeredCountBadge" aria-live="polite">0</span>
+        </button>
+
+        <button type="button" class="btn btn-secondary btn-sm" id="toggleAdminViewBtn" hidden>
+          Panel Admin
+        </button>
+
+        <button type="button" class="btn btn-primary btn-sm" id="openLoginBtn">
+          Log Masuk
+        </button>
+
+        <div class="user-menu" id="userMenu" hidden>
+          <span class="user-chip" id="userChipLabel">Pengguna</span>
+          <button type="button" class="btn btn-quiet btn-sm" id="logoutBtn">Log Keluar</button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="menu-toggle"
+        id="mobileMenuBtn"
+        aria-expanded="false"
+        aria-controls="mobileNav"
+        aria-label="Buka menu navigasi"
+      >
+        <span class="menu-toggle-bar"></span>
+        <span class="menu-toggle-bar"></span>
+      </button>
+    </div>
+
+    <div class="mobile-nav" id="mobileNav" hidden>
+      <div class="container mobile-nav-inner">
+        <a href="#pembelajaran-saya" class="mobile-nav-link">Sedang Diikuti</a>
+        <a href="#katalog" class="mobile-nav-link">Katalog Kursus</a>
+        <a href="#proses" class="mobile-nav-link">Cara Pendaftaran</a>
+        <a href="#soalan-lazim" class="mobile-nav-link">Soalan Lazim</a>
+        <button type="button" class="btn btn-quiet mobile-reg-btn" id="mobileRegistrationsBtn">
+          Pendaftaran Saya (<span id="mobileRegisteredCount">0</span>)
+        </button>
+        <button type="button" class="btn btn-secondary mobile-reg-btn" id="mobileToggleAdminBtn" hidden>
+          Panel Admin
+        </button>
+        <button type="button" class="btn btn-primary mobile-reg-btn" id="mobileLoginBtn">
+          Log Masuk
+        </button>
+        <button type="button" class="btn btn-quiet mobile-reg-btn" id="mobileLogoutBtn" hidden>
+          Log Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Global Status Toast -->
+  <div class="toast" id="statusToast" role="status" aria-live="polite" hidden></div>
+
+  <!-- ====================================================================
+       PANEL ADMIN (Tersembunyi sehingga Admin log masuk & buka Panel Admin)
+       ==================================================================== -->
+  <section class="admin-workspace" id="adminWorkspace" aria-labelledby="admin-heading" hidden>
+    <div class="container">
+      <div class="admin-header">
+        <div>
+          <p class="eyebrow">Ruang Kerja Pentadbir</p>
+          <h1 id="admin-heading">Panel Admin — Kursus, Nota &amp; Peserta</h1>
+          <p class="admin-subtitle">
+            Tambah atau kemas kini kursus, muat naik fail nota/bahan, dan eksport senarai peserta berdaftar.
+          </p>
+        </div>
+        <div class="admin-header-actions">
+          <span class="storage-pill" id="adminStorageBadge">Menyemak storan...</span>
+          <button type="button" class="btn btn-secondary" id="adminGenerateCourseBtn">
+            + Jana Kursus daripada Nota
+          </button>
+          <button type="button" class="btn btn-primary" id="adminNewCourseBtn">+ Tambah Kursus</button>
+        </div>
+      </div>
+
+      <div class="admin-tabs" role="tablist" aria-label="Bahagian Panel Admin">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-admin-tab="courses">
+          Urus Kursus &amp; Bahan
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="participants">
+          Senarai Peserta (<span id="adminTotalRegsCount">0</span>)
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="progress">
+          Kemajuan &amp; Sijil (<span id="adminTotalProgressCount">0</span>)
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="storage">
+          Storan Google Drive
+        </button>
+      </div>
+
+      <!-- Tab 1: Urus Kursus & Bahan -->
+      <div class="admin-panel" id="adminTabCourses">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Kod &amp; Tajuk Kursus</th>
+                <th>Jadual &amp; Format</th>
+                <th>Kapasiti</th>
+                <th>Nota / Bahan</th>
+                <th class="col-actions">Tindakan</th>
+              </tr>
+            </thead>
+            <tbody id="adminCoursesTbody">
+              <!-- Rendered by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: Senarai Peserta -->
+      <div class="admin-panel" id="adminTabParticipants" hidden>
+        <div class="admin-toolbar">
+          <div class="format-select-wrap">
+            <label for="adminRegCourseFilter" class="filter-label">Tapis mengikut kursus:</label>
+            <select id="adminRegCourseFilter">
+              <option value="semua">Semua Kursus</option>
+            </select>
+          </div>
+          <a class="btn btn-secondary btn-sm" href="/api/registrations/export.csv" id="exportCsvBtn">
+            Eksport CSV (Excel)
+          </a>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Peserta</th>
+                <th>Jabatan &amp; E-mel</th>
+                <th>Kursus Dipilih</th>
+                <th>Penyelia</th>
+                <th class="col-actions">Tindakan</th>
+              </tr>
+            </thead>
+            <tbody id="adminRegsTbody">
+              <!-- Rendered by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 3: Laporan Kemajuan & Sijil -->
+      <div class="admin-panel" id="adminTabProgress" hidden>
+        <div class="admin-toolbar">
+          <div class="admin-filter-group">
+            <div class="format-select-wrap">
+              <label for="adminProgStatusFilter" class="filter-label">Status:</label>
+              <select id="adminProgStatusFilter">
+                <option value="semua">Semua Rekod</option>
+                <option value="passed">Lulus &amp; Bersijil</option>
+                <option value="in_progress">Sedang Belajar</option>
+              </select>
+            </div>
+            <div class="format-select-wrap">
+              <label for="adminProgCourseFilter" class="filter-label">Kursus:</label>
+              <select id="adminProgCourseFilter">
+                <option value="semua">Semua Kursus</option>
+              </select>
+            </div>
+          </div>
+          <a class="btn btn-secondary btn-sm" href="/api/admin/learning-report/export.csv" id="exportProgressCsvBtn">
+            Eksport Laporan CSV (Excel)
+          </a>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Kakitangan</th>
+                <th>Kursus</th>
+                <th>Kemajuan Bacaan</th>
+                <th>Cubaan &amp; Markah</th>
+                <th>Status &amp; Sijil</th>
+              </tr>
+            </thead>
+            <tbody id="adminProgressTbody">
+              <!-- Rendered by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 4: Storan Google Drive -->
+      <div class="admin-panel" id="adminTabStorage" hidden>
+        <div class="storage-card">
+          <div class="storage-card-head">
+            <div>
+              <h2 class="storage-card-title" id="storageStatusHeading">Status Penyegerakan Storan</h2>
+              <p id="storageStatusNote" class="storage-note"></p>
+            </div>
+            <span class="status-badge" id="storageStatusPill">Tempatan</span>
+          </div>
+
+          <div class="storage-guide">
+            <h3>Cara Mengaktifkan Storan Google Drive</h3>
+            <p>
+              Pelayan portal ini dibina dengan sokongan terus kepada <strong>Google Drive API v3</strong>.
+              Apabila diaktifkan, fail <code>portal-data.json</code> (rekod kursus &amp; peserta) serta semua
+              fail nota yang dimuat naik oleh Admin akan disimpan dan dimuat turun terus daripada folder Google Drive anda.
+            </p>
+            <ol class="guide-steps">
+              <li>
+                Pasang pustaka rasmi Google dalam terminal projek:
+                <code>pip install -r requirements.txt</code>
+              </li>
+              <li>
+                Cipta satu <strong>Service Account</strong> di Google Cloud Console (aktifkan <em>Google Drive API</em>)
+                dan muat turun fail kunci JSON sebagai <code>service-account.json</code> di folder projek ini.
+              </li>
+              <li>
+                Cipta satu folder baharu di Google Drive anda dan <strong>Share</strong> folder tersebut kepada
+                alamat e-mel Service Account dengan peranan <strong>Editor</strong>.
+              </li>
+              <li>
+                Salin <code>.env.example</code> menjadi <code>.env</code>, masukkan <code>GOOGLE_DRIVE_FOLDER_ID</code>
+                (daripada URL folder Drive anda), dan mulakan semula <code>python server.py</code>.
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       PAPARAN KAKITANGAN (Portal & Landing Page)
+       ==================================================================== -->
+  <main id="staffWorkspace">
+    <!-- Hero Section -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Portal Kursus &amp; Bahan Dalaman</p>
+          <h1 id="hero-heading">
+            Tingkatkan kemahiran kerja melalui kursus dan nota dalaman yang terancang.
+          </h1>
+          <p class="hero-lead">
+            Akses bengkel teknikal, latihan kepimpinan, modul pematuhan, serta muat turun nota dan
+            bahan rujukan yang dimuat naik terus oleh unit latihan.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#katalog">Teroka Katalog Kursus</a>
+            <a class="btn btn-secondary" href="#proses">Lihat Syarat &amp; Proses</a>
+          </div>
+
+          <dl class="hero-facts" aria-label="Maklumat asas latihan">
+            <div class="fact-item">
+              <dt>Bahan &amp; Nota</dt>
+              <dd>Muat turun terus slaid &amp; dokumen kursus</dd>
+            </div>
+            <div class="fact-item">
+              <dt>Pengiktirafan</dt>
+              <dd>Direkod terus ke Jam Latihan Tahunan</dd>
+            </div>
+            <div class="fact-item">
+              <dt>Storan Portal</dt>
+              <dd id="heroStorageLabel">Pelayan Tempatan / Sedia Google Drive</dd>
+            </div>
+          </dl>
+        </div>
+
+        <aside class="hero-panel" aria-label="Ringkasan sesi terdekat">
+          <div class="hero-panel-header">
+            <span class="panel-label">Sesi Terdekat</span>
+            <span class="demo-tag" id="heroStorageTag">Portal Aktif</span>
+          </div>
+
+          <ul class="upcoming-list" id="upcomingList">
+            <!-- Rendered by app.js -->
+          </ul>
+
+          <div class="hero-panel-footer">
+            <p>
+              Pentadbir kursus? <button type="button" class="link-reset" id="heroAdminLoginLink">Log masuk ke Panel Admin</button>
+              untuk muat naik nota dan urus sesi.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- My Learning / In-Progress Courses Section -->
+    <section class="my-learning-section" id="pembelajaran-saya" aria-labelledby="my-learning-heading">
+      <div class="container">
+        <div class="my-learning-header">
+          <div>
+            <p class="eyebrow">Ruang Pembelajaran Kakitangan</p>
+            <h2 id="my-learning-heading">Kursus Sedang Diikuti &amp; Sijil Saya</h2>
+          </div>
+          <div class="learning-stats" id="myLearningStats" hidden>
+            <div class="stat-box">
+              <span class="stat-value" id="statInProgress">0</span>
+              <span class="stat-label">Sedang Diikuti</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-value" id="statCompleted">0</span>
+              <span class="stat-label">Tamat &amp; Lulus</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-value" id="statCertificates">0</span>
+              <span class="stat-label">Sijil Diperoleh</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="myLearningBody">
+          <!-- Rendered by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Course Catalog Section -->
+    <section class="catalog-section" id="katalog" aria-labelledby="catalog-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Katalog Kursus</p>
+            <h2 id="catalog-heading">Pilih kursus, semak bahan, dan daftar terus</h2>
+          </div>
+          <p class="section-note" id="catalogStorageNote">
+            Klik <strong>Nota &amp; Butiran</strong> pada mana-mana kursus untuk melihat objektif pembelajaran
+            serta memuat turun nota yang dimuat naik oleh Admin.
+          </p>
+        </div>
+
+        <!-- Filter & Search Controls -->
+        <div class="catalog-toolbar" role="region" aria-label="Penapis katalog kursus">
+          <div class="search-field">
+            <label for="courseSearch" class="sr-only">Cari kursus mengikut tajuk, kod atau jurulatih</label>
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="courseSearch"
+              placeholder="Cari tajuk kursus, kod (cth: KDP-104) atau jurulatih..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="format-select-wrap">
+            <label for="formatFilter" class="filter-label">Format:</label>
+            <select id="formatFilter">
+              <option value="semua">Semua Format</option>
+              <option value="Bersemuka">Bersemuka</option>
+              <option value="Dalam Talian">Dalam Talian</option>
+              <option value="Hibrid">Hibrid</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="Kategori kursus">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-category="semua">
+            Semua Bidang
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="Teknikal & Digital">
+            Teknikal &amp; Digital
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="Kepimpinan">
+            Kepimpinan
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="Pematuhan & Keselamatan">
+            Pematuhan &amp; Keselamatan
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="Komunikasi & Operasi">
+            Komunikasi &amp; Operasi
+          </button>
+        </div>
+
+        <div class="catalog-meta">
+          <p id="catalogResultCount" aria-live="polite">Memuatkan katalog kursus...</p>
+          <button type="button" class="link-reset" id="resetFiltersBtn" hidden>Set semula penapis</button>
+        </div>
+
+        <!-- Course Grid -->
+        <div class="course-grid" id="courseGrid" aria-live="polite">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <!-- Filtered Empty State -->
+        <div class="empty-state" id="emptyCatalogState" hidden>
+          <h3>Tiada kursus yang sepadan dengan carian anda</h3>
+          <p>
+            Cuba gunakan kata kunci yang lebih umum atau set semula pilihan kategori dan format
+            untuk melihat semua sesi yang tersedia.
+          </p>
+          <button type="button" class="btn btn-secondary" id="emptyResetBtn">
+            Papar Semua Kursus
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Process Section -->
+    <section class="process-section" id="proses" aria-labelledby="process-heading">
+      <div class="container">
+        <div class="section-header section-header-narrow">
+          <p class="eyebrow">Proses Pendaftaran</p>
+          <h2 id="process-heading">Tiga langkah ringkas daripada pendaftaran hingga sijil</h2>
+          <p class="section-intro">
+            Setiap permohonan direkodkan dalam sistem dan diselaraskan bersama ketua jabatan bagi
+            memastikan jadual operasi pasukan tidak terganggu.
+          </p>
+        </div>
+
+        <ol class="process-steps">
+          <li class="process-step">
+            <span class="step-num" aria-hidden="true">01</span>
+            <h3>Pilih Kursus &amp; Semak Nota</h3>
+            <p>
+              Semak prasyarat, tarikh, format latihan, dan bahan rujukan awal dalam katalog.
+              Lengkapkan borang pendaftaran menggunakan ID kakitangan anda.
+            </p>
+          </li>
+          <li class="process-step">
+            <span class="step-num" aria-hidden="true">02</span>
+            <h3>Pengesahan Penyelia</h3>
+            <p>
+              Rekod permohonan disertakan alamat e-mel penyelia untuk semakan dan kelulusan
+              sekurang-kurangnya tiga hari bekerja sebelum tarikh kursus bermula.
+            </p>
+          </li>
+          <li class="process-step">
+            <span class="step-num" aria-hidden="true">03</span>
+            <h3>Hadir, Muat Turun Bahan &amp; Rekod Jam</h3>
+            <p>
+              Akses nota terkini daripada jurulatih terus melalui portal ini. Jam latihan dan sijil
+              penyertaan digital akan dikemas kini selepas tamat modul.
+            </p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="faq-section" id="soalan-lazim" aria-labelledby="faq-heading">
+      <div class="container faq-layout">
+        <div class="faq-intro">
+          <p class="eyebrow">Soalan Lazim</p>
+          <h2 id="faq-heading">Panduan polisi latihan dalaman</h2>
+          <p>
+            Rujuk perkara utama berkaitan kelayakan, akses nota kursus, pembatalan tempat, dan
+            pengiraan jam latihan tahunan kakitangan.
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Di manakah saya boleh memuat turun nota dan slaid kursus?</summary>
+            <p>
+              Klik butang <strong>Nota &amp; Butiran</strong> pada mana-mana kad kursus. Semua fail
+              (PDF, slaid, lembaran kerja) dan pautan rujukan yang dimuat naik oleh Admin tersedia
+              untuk dimuat turun terus di bahagian <em>Nota &amp; Bahan Kursus</em>.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Siapakah yang layak memohon kursus dalaman ini?</summary>
+            <p>
+              Semua kakitangan tetap dan kontrak aktif layak memohon. Beberapa kursus kepimpinan
+              mempunyai syarat gred atau peranan penyeliaan yang dinyatakan dengan jelas pada
+              butiran setiap kursus.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Bagaimana jika saya tidak dapat hadir selepas mendaftar?</summary>
+            <p>
+              Anda boleh membatalkan pendaftaran melalui menu <strong>Pendaftaran Saya</strong>
+              sekurang-kurangnya 48 jam sebelum sesi bermula supaya tempat tersebut dapat ditawarkan
+              kepada rakan sekerja lain.
+            </p>
+          </details>
+
+          <details class="faq-item">
+            <summary>Di manakah data portal dan fail nota disimpan?</summary>
+            <p>
+              Portal ini menyokong penyegerakan terus ke folder <strong>Google Drive</strong>
+              organisasi melalui Google Drive API, atau storan pelayan tempatan apabila mod Google
+              Drive belum diaktifkan.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing CTA Band -->
+    <section class="closing-cta" aria-labelledby="closing-heading">
+      <div class="container closing-cta-inner">
+        <div>
+          <h2 id="closing-heading">Bersedia merancang jadual latihan anda?</h2>
+          <p>
+            Pilih satu sesi daripada katalog di atas atau semak semula kursus yang telah anda
+            daftarkan.
+          </p>
+        </div>
+        <div class="closing-cta-actions">
+          <a class="btn btn-primary" href="#katalog">Lihat Katalog Kursus</a>
+          <button type="button" class="btn btn-secondary" id="footerOpenRegistrationsBtn">
+            Semak Pendaftaran Saya
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">WU</span>
+          <span class="brand-text">
+            <span class="brand-name">WadahUkur Seksyen Penawanan Data</span>
+            <span class="brand-sub">Portal Latihan &amp; Bahan Kursus Dalaman</span>
+          </span>
+        </div>
+        <p class="footer-desc">
+          Portal interaktif pendaftaran kursus dalaman dan pusat perkongsian nota latihan warga kerja.
+        </p>
+      </div>
+
+      <div class="footer-group">
+        <h3>Navigasi &amp; Polisi</h3>
+        <ul>
+          <li><a href="#utama">Laman Utama</a></li>
+          <li><a href="#katalog">Katalog Kursus</a></li>
+          <li><a href="#proses">Cara Pendaftaran</a></li>
+          <li><a href="#soalan-lazim">Soalan Lazim</a></li>
+          <li><button type="button" class="footer-link-btn" id="openVerifyCertBtn">Semak &amp; Sah Sijil</button></li>
+          <li><button type="button" class="footer-link-btn" id="openDisclaimerBtn">Penafian &amp; Polisi Privasi</button></li>
+          <li><button type="button" class="footer-link-btn" id="reopenCookieBannerBtn">Tetapan Kuki</button></li>
+        </ul>
+      </div>
+
+      <div class="footer-group">
+        <h3>Meja Bantuan Latihan</h3>
+        <ul>
+          <li>Waktu Operasi: Isnin – Jumaat, 8:30 pagi – 5:30 petang</li>
+          <li>Lokasi: Aras 4, Bahagian Sumber Manusia</li>
+          <li>E-mel Dalaman: <code>latihan@organisasi.contoh</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="container footer-utility">
+      <p>Portal Latihan &amp; Bahan Kursus Dalaman &middot; WadahUkur Seksyen Penawanan Data</p>
+      <p id="footerStorageSummary">Pelayan Aktif</p>
+    </div>
+  </footer>
+
+  <!-- ====================================================================
+       MODALS
+       ==================================================================== -->
+
+  <!-- 1. Login Modal (Kakitangan / Admin) -->
+  <dialog class="modal modal-sm" id="loginDialog" aria-labelledby="loginModalTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Akses Portal</p>
+          <h2 id="loginModalTitle">Log Masuk</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeLoginDialog" aria-label="Tutup log masuk">&times;</button>
+      </div>
+
+      <div class="login-role-tabs" role="tablist" aria-label="Pilih peranan log masuk">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-login-role="staff">
+          Kakitangan
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-login-role="admin">
+          Admin Latihan
+        </button>
+      </div>
+
+      <form id="staffLoginForm" novalidate>
+        <div class="form-field">
+          <label for="loginStaffName">Nama Penuh <span aria-hidden="true">*</span></label>
+          <input type="text" id="loginStaffName" required placeholder="Contoh: Nurul Aina binti Razak" />
+        </div>
+        <div class="form-field">
+          <label for="loginStaffId">ID Kakitangan <span aria-hidden="true">*</span></label>
+          <input type="text" id="loginStaffId" required placeholder="Contoh: EMP-2048" />
+        </div>
+        <div class="form-field">
+          <label for="loginStaffEmail">E-mel Rasmi (Pilihan)</label>
+          <input type="email" id="loginStaffEmail" placeholder="nama@organisasi.com" />
+        </div>
+        <div class="form-alert" id="staffLoginError" role="alert" hidden></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelStaffLogin">Batal</button>
+          <button type="submit" class="btn btn-primary">Masuk sebagai Kakitangan</button>
+        </div>
+      </form>
+
+      <form id="adminLoginForm" novalidate hidden>
+        <div class="demo-cred-note" id="defaultAdminNotice" hidden>
+          <strong>Mod Lalai Aktif:</strong> Nama pengguna <code>admin</code> &middot; Kata laluan <code>admin123</code>.
+          Tukar kata laluan dalam fail <code>.env</code> untuk kegunaan rasmi.
+        </div>
+        <div class="form-field">
+          <label for="loginAdminUser">Nama Pengguna Admin <span aria-hidden="true">*</span></label>
+          <input type="text" id="loginAdminUser" required autocomplete="username" placeholder="admin" />
+        </div>
+        <div class="form-field">
+          <label for="loginAdminPass">Kata Laluan <span aria-hidden="true">*</span></label>
+          <input type="password" id="loginAdminPass" required autocomplete="current-password" placeholder="Masukkan kata laluan" />
+        </div>
+        <div class="form-alert" id="adminLoginError" role="alert" hidden></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelAdminLogin">Batal</button>
+          <button type="submit" class="btn btn-primary">Masuk ke Panel Admin</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 2. Course Details & Materials Modal -->
+  <dialog class="modal" id="detailsDialog" aria-labelledby="detailsModalTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow" id="detailsCourseCode">KOD</p>
+          <h2 id="detailsModalTitle">Butiran &amp; Nota Kursus</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeDetailsDialog" aria-label="Tutup butiran kursus">&times;</button>
+      </div>
+
+      <div class="details-body" id="detailsModalBody">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="closeDetailsFooterBtn">Tutup</button>
+        <button type="button" class="btn btn-primary" id="detailsRegisterBtn">Daftar Kursus Ini</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 3. Registration Modal -->
+  <dialog class="modal" id="registrationDialog" aria-labelledby="regModalTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow" id="regCourseCode">KOD KURSUS</p>
+          <h2 id="regModalTitle">Daftar Kursus</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeRegDialog" aria-label="Tutup borang pendaftaran">&times;</button>
+      </div>
+
+      <div class="modal-course-summary" id="regCourseSummary"></div>
+
+      <form id="registrationForm" novalidate>
+        <input type="hidden" id="regCourseId" name="courseId" />
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="staffName">Nama Penuh Kakitangan <span aria-hidden="true">*</span></label>
+            <input type="text" id="staffName" name="staffName" required autocomplete="name" placeholder="Contoh: Nurul Aina binti Razak" />
+            <span class="field-error" id="staffNameError" role="alert"></span>
+          </div>
+
+          <div class="form-field">
+            <label for="staffId">ID Kakitangan <span aria-hidden="true">*</span></label>
+            <input type="text" id="staffId" name="staffId" required placeholder="Contoh: EMP-2048" />
+            <span class="field-error" id="staffIdError" role="alert"></span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="staffEmail">E-mel Rasmi <span aria-hidden="true">*</span></label>
+            <input type="email" id="staffEmail" name="staffEmail" required autocomplete="email" placeholder="nama@organisasi.com" />
+            <span class="field-error" id="staffEmailError" role="alert"></span>
+          </div>
+
+          <div class="form-field">
+            <label for="staffDept">Jabatan / Unit <span aria-hidden="true">*</span></label>
+            <select id="staffDept" name="staffDept" required>
+              <option value="">Pilih jabatan...</option>
+              <option value="Teknologi Maklumat">Teknologi Maklumat</option>
+              <option value="Operasi & Perkhidmatan">Operasi &amp; Perkhidmatan</option>
+              <option value="Kewangan & Perolehan">Kewangan &amp; Perolehan</option>
+              <option value="Sumber Manusia">Sumber Manusia</option>
+              <option value="Pematuhan & Risiko">Pematuhan &amp; Risiko</option>
+              <option value="Komunikasi Korporat">Komunikasi Korporat</option>
+            </select>
+            <span class="field-error" id="staffDeptError" role="alert"></span>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="supervisorEmail">E-mel Penyelia (untuk makluman kelulusan) <span aria-hidden="true">*</span></label>
+          <input type="email" id="supervisorEmail" name="supervisorEmail" required placeholder="penyelia@organisasi.com" />
+          <span class="field-error" id="supervisorEmailError" role="alert"></span>
+        </div>
+
+        <div class="form-field checkbox-field">
+          <input type="checkbox" id="confirmAttendance" name="confirmAttendance" required />
+          <label for="confirmAttendance">
+            Saya mengesahkan telah menyemak jadual kerja dan bersetuju mematuhi polisi pembatalan
+            48 jam jika tidak dapat hadir.
+          </label>
+        </div>
+        <span class="field-error" id="confirmAttendanceError" role="alert"></span>
+
+        <div class="form-alert" id="regFormAlert" role="alert" hidden></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelRegBtn">Batal</button>
+          <button type="submit" class="btn btn-primary" id="submitRegBtn">Sahkan Pendaftaran</button>
+        </div>
+      </form>
+
+      <div class="modal-success" id="regSuccessView" hidden>
+        <div class="success-badge" aria-hidden="true">&#10003;</div>
+        <h3>Pendaftaran Berjaya Direkodkan</h3>
+        <p id="regSuccessMessage"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="viewMyRegsAfterSuccess">Lihat Pendaftaran Saya</button>
+          <button type="button" class="btn btn-primary" id="doneRegSuccess">Selesai</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 4. My Registrations Modal -->
+  <dialog class="modal" id="registrationsDialog" aria-labelledby="myRegsTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Rekod Pendaftaran</p>
+          <h2 id="myRegsTitle">Pendaftaran Saya</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeMyRegsDialog" aria-label="Tutup senarai pendaftaran">&times;</button>
+      </div>
+
+      <div class="my-regs-body" id="myRegsList"></div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="doneMyRegsBtn">Tutup</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 5. Admin: Course Create / Edit Modal -->
+  <dialog class="modal modal-lg" id="courseEditorDialog" aria-labelledby="courseEditorTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Pengurusan Kursus</p>
+          <h2 id="courseEditorTitle">Tambah Kursus Baharu</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeCourseEditor" aria-label="Tutup borang kursus">&times;</button>
+      </div>
+
+      <form id="courseEditorForm" novalidate>
+        <input type="hidden" id="editCourseId" />
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="editCourseCode">Kod Kursus <span aria-hidden="true">*</span></label>
+            <input type="text" id="editCourseCode" required placeholder="Contoh: KDP-401" />
+          </div>
+          <div class="form-field">
+            <label for="editCourseCategory">Bidang / Kategori <span aria-hidden="true">*</span></label>
+            <select id="editCourseCategory" required>
+              <option value="Teknikal & Digital">Teknikal &amp; Digital</option>
+              <option value="Kepimpinan">Kepimpinan</option>
+              <option value="Pematuhan & Keselamatan">Pematuhan &amp; Keselamatan</option>
+              <option value="Komunikasi & Operasi">Komunikasi &amp; Operasi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="editCourseTitle">Tajuk Kursus <span aria-hidden="true">*</span></label>
+          <input type="text" id="editCourseTitle" required placeholder="Contoh: Bengkel Pengurusan Projek Tangkas" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="editCourseFormat">Format Latihan <span aria-hidden="true">*</span></label>
+            <select id="editCourseFormat" required>
+              <option value="Bersemuka">Bersemuka</option>
+              <option value="Dalam Talian">Dalam Talian</option>
+              <option value="Hibrid">Hibrid</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="editCourseDate">Tarikh <span aria-hidden="true">*</span></label>
+            <input type="text" id="editCourseDate" required placeholder="Contoh: 25 Feb 2027" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="editCourseTime">Masa <span aria-hidden="true">*</span></label>
+            <input type="text" id="editCourseTime" required placeholder="Contoh: 9:00 pagi – 4:30 petang" />
+          </div>
+          <div class="form-field">
+            <label for="editCourseLocation">Lokasi / Pautan Sesi <span aria-hidden="true">*</span></label>
+            <input type="text" id="editCourseLocation" required placeholder="Contoh: Bilik Seminar A / Teams" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="editCourseHours">Tempoh (Jam) <span aria-hidden="true">*</span></label>
+            <input type="number" id="editCourseHours" min="1" max="80" value="6" required />
+          </div>
+          <div class="form-field">
+            <label for="editCourseSeats">Kapasiti Peserta <span aria-hidden="true">*</span></label>
+            <input type="number" id="editCourseSeats" min="1" max="500" value="25" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="editCourseTrainer">Jurulatih / Penceramah <span aria-hidden="true">*</span></label>
+            <input type="text" id="editCourseTrainer" required placeholder="Contoh: Pn. Aisyah Malik (Unit Latihan)" />
+          </div>
+          <div class="form-field">
+            <label for="editCoursePrereq">Prasyarat</label>
+            <input type="text" id="editCoursePrereq" placeholder="Tiada prasyarat khusus" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="editCourseSummary">Ringkasan Kursus <span aria-hidden="true">*</span></label>
+          <textarea id="editCourseSummary" rows="2" required placeholder="Huraian ringkas mengenai fokus bengkel ini..."></textarea>
+        </div>
+
+        <div class="form-field">
+          <label for="editCourseObjectives">Objektif Pembelajaran (satu baris bagi setiap objektif)</label>
+          <textarea id="editCourseObjectives" rows="3" placeholder="Objektif 1&#10;Objektif 2&#10;Objektif 3"></textarea>
+        </div>
+
+        <div class="form-alert" id="courseEditorError" role="alert" hidden></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelCourseEditor">Batal</button>
+          <button type="submit" class="btn btn-primary" id="saveCourseBtn">Simpan Kursus</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 6. Admin: Materials Upload & Manager Modal -->
+  <dialog class="modal modal-lg" id="materialsManagerDialog" aria-labelledby="materialsModalTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow" id="materialsCourseCode">KOD KURSUS</p>
+          <h2 id="materialsModalTitle">Urus Nota &amp; Bahan Kursus</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeMaterialsDialog" aria-label="Tutup pengurus bahan">&times;</button>
+      </div>
+
+      <div class="materials-existing">
+        <h3>Bahan Sedia Ada</h3>
+        <div id="adminMaterialsList" class="materials-list"></div>
+      </div>
+
+      <div class="materials-add-box">
+        <div class="login-role-tabs" role="tablist" aria-label="Jenis bahan baharu">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-mat-tab="file">
+            Muat Naik Fail Nota
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mat-tab="link">
+            Tambah Pautan Bahan
+          </button>
+        </div>
+
+        <!-- Upload File Form -->
+        <form id="uploadFileForm" novalidate>
+          <div class="form-field">
+            <label for="matFileTitle">Tajuk Nota / Bahan <span aria-hidden="true">*</span></label>
+            <input type="text" id="matFileTitle" required placeholder="Contoh: Slaid Modul 1 — Asas Power Query" />
+          </div>
+          <div class="form-field">
+            <label for="matFileInput">Pilih Fail (PDF, PPTX, DOCX, XLSX, TXT, Gambar, ZIP — maks 15 MB) <span aria-hidden="true">*</span></label>
+            <input type="file" id="matFileInput" required accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg,.zip" />
+          </div>
+          <div class="form-field">
+            <label for="matFileDesc">Keterangan Ringkas (Pilihan)</label>
+            <input type="text" id="matFileDesc" placeholder="Nota rujukan untuk dibawa semasa sesi bengkel." />
+          </div>
+          <div class="form-alert" id="uploadFileError" role="alert" hidden></div>
+          <div class="modal-footer modal-footer-compact">
+            <button type="submit" class="btn btn-primary" id="uploadFileSubmitBtn">Muat Naik Nota</button>
+          </div>
+        </form>
+
+        <!-- Add Link Form -->
+        <form id="addLinkForm" novalidate hidden>
+          <div class="form-field">
+            <label for="matLinkTitle">Tajuk Pautan <span aria-hidden="true">*</span></label>
+            <input type="text" id="matLinkTitle" required placeholder="Contoh: Google Slides — Nota Pembentangan" />
+          </div>
+          <div class="form-field">
+            <label for="matLinkUrl">URL Pautan (https://...) <span aria-hidden="true">*</span></label>
+            <input type="url" id="matLinkUrl" required placeholder="https://docs.google.com/presentation/..." />
+          </div>
+          <div class="form-field">
+            <label for="matLinkDesc">Keterangan Ringkas (Pilihan)</label>
+            <input type="text" id="matLinkDesc" placeholder="Pautan rujukan tambahan untuk peserta." />
+          </div>
+          <div class="form-alert" id="addLinkError" role="alert" hidden></div>
+          <div class="modal-footer modal-footer-compact">
+            <button type="submit" class="btn btn-primary" id="addLinkSubmitBtn">Simpan Pautan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 7. Admin: Generate Course from Notes Modal -->
+  <dialog class="modal modal-lg" id="generateCourseDialog" aria-labelledby="genCourseTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Penjana Kursus Automatik</p>
+          <h2 id="genCourseTitle">Jana Kursus Pembacaan &amp; Kuiz daripada Nota</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeGenCourseDialog" aria-label="Tutup penjana kursus">&times;</button>
+      </div>
+
+      <p class="gen-intro">
+        Tampal teks nota anda atau muat naik fail <code>.pdf</code>, <code>.docx</code>, <code>.txt</code>, atau <code>.md</code>.
+        Sistem akan memecahkan nota kepada modul pembacaan berjejak dan membina <strong>bank soalan kuiz</strong>
+        secara automatik (setiap cubaan memilih soalan &amp; susunan pilihan secara rawak).
+      </p>
+
+      <form id="generateCourseForm" novalidate>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="genTitle">Tajuk Kursus (Pilihan — dikesan automatik jika kosong)</label>
+            <input type="text" id="genTitle" placeholder="Contoh: Garis Panduan Keselamatan Pejabat" />
+          </div>
+          <div class="form-field">
+            <label for="genCategory">Bidang / Kategori</label>
+            <select id="genCategory">
+              <option value="Teknikal & Digital">Teknikal &amp; Digital</option>
+              <option value="Kepimpinan">Kepimpinan</option>
+              <option value="Pematuhan & Keselamatan">Pematuhan &amp; Keselamatan</option>
+              <option value="Komunikasi & Operasi">Komunikasi &amp; Operasi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="genPassScore">Markah Lulus Kuiz (%)</label>
+            <input type="number" id="genPassScore" min="50" max="100" value="70" />
+          </div>
+          <div class="form-field">
+            <label for="genQuestionCount">Soalan Dipapar Setiap Cubaan (Bank Dijana 2&times;)</label>
+            <input type="number" id="genQuestionCount" min="3" max="12" value="5" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="genNoteFile">Muat Naik Fail Nota (.pdf, .docx, .txt, .md — Pilihan)</label>
+          <input type="file" id="genNoteFile" accept=".pdf,.docx,.txt,.md" />
+        </div>
+
+        <div class="form-field">
+          <label for="genNotesText">Atau Tampal Kandungan Nota di Sini</label>
+          <textarea
+            id="genNotesText"
+            rows="8"
+            placeholder="Contoh:&#10;# Modul 1: Pengenalan&#10;Kandungan nota anda di sini...&#10;&#10;# Modul 2: Prosedur Utama&#10;Istilah: Penerangan penting..."
+          ></textarea>
+        </div>
+
+        <div class="form-alert" id="genCourseError" role="alert" hidden></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelGenCourse">Batal</button>
+          <button type="submit" class="btn btn-primary" id="submitGenCourseBtn">
+            Jana Kursus &amp; Kuiz Automatik
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 8. Interactive Course Reader & Randomized Quiz Modal -->
+  <dialog class="modal modal-xl" id="learningDialog" aria-labelledby="learnCourseTitle">
+    <div class="modal-surface learning-surface">
+      <div class="modal-header learning-header">
+        <div>
+          <p class="eyebrow" id="learnCourseCode">KOD KURSUS</p>
+          <h2 id="learnCourseTitle">Bilik Bacaan Kursus</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeLearningDialog" aria-label="Tutup bilik bacaan">&times;</button>
+      </div>
+
+      <!-- Progress Track Bar -->
+      <div class="learn-progress-bar-wrap" aria-label="Kemajuan pembacaan kursus">
+        <div class="learn-progress-meta">
+          <span id="learnProgressText">0% selesai</span>
+          <span id="learnStatusLabel" class="status-badge status-open">Sedang Belajar</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="learnProgressTrack">
+          <div class="progress-fill" id="learnProgressFill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="learning-layout">
+        <!-- Module Navigation Sidebar -->
+        <aside class="learning-sidebar" aria-label="Senarai modul dan kuiz">
+          <ol class="module-nav-list" id="learnModuleNav"></ol>
+        </aside>
+
+        <!-- Active Module Reading View OR Quiz View -->
+        <div class="learning-main" id="learnMainPane">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 9. Certificate Modal -->
+  <dialog class="modal modal-lg" id="certificateDialog" aria-labelledby="certHeading">
+    <div class="modal-surface">
+      <div class="modal-header no-print">
+        <div>
+          <p class="eyebrow">Pengiktirafan Rasmi Dalaman</p>
+          <h2 id="certHeading">Sijil Penyertaan Kursus</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeCertDialog" aria-label="Tutup sijil">&times;</button>
+      </div>
+
+      <div class="certificate-sheet" id="certificateSheet">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-secondary" id="closeCertFooterBtn">Tutup</button>
+        <button type="button" class="btn btn-primary" id="printCertBtn">Cetak / Simpan PDF</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 10. Certificate Verification Modal -->
+  <dialog class="modal modal-sm" id="verifyCertDialog" aria-labelledby="verifyCertTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Pengesahan Ketulenan</p>
+          <h2 id="verifyCertTitle">Semak &amp; Sah Sijil</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeVerifyCertDialog" aria-label="Tutup semakan sijil">&times;</button>
+      </div>
+
+      <form id="verifyCertForm" novalidate>
+        <div class="form-field">
+          <label for="verifyCertInput">Masukkan No. Rujukan Sijil</label>
+          <input type="text" id="verifyCertInput" required placeholder="Contoh: SIJIL-2026-9AF7BA" />
+        </div>
+        <div class="form-alert" id="verifyCertError" role="alert" hidden></div>
+        <div class="modal-footer modal-footer-compact">
+          <button type="button" class="btn btn-secondary" id="cancelVerifyCert">Tutup</button>
+          <button type="submit" class="btn btn-primary" id="submitVerifyCertBtn">Semak Sijil</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 11. Disclaimer & Privacy Policy Modal -->
+  <dialog class="modal modal-lg" id="disclaimerDialog" aria-labelledby="disclaimerTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Maklumat Rasmi &amp; Tadbir Urus</p>
+          <h2 id="disclaimerTitle">Penafian, Privasi &amp; Polisi Kuki</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeDisclaimerDialog" aria-label="Tutup penafian">&times;</button>
+      </div>
+
+      <div class="disclaimer-body">
+        <section class="disclaimer-block">
+          <h3>1. Penafian Kandungan Kursus &amp; Kuiz Automatik</h3>
+          <p>
+            Semua nota, modul pembacaan, dan soalan kuiz yang disediakan dalam portal
+            <strong>WadahUkur Seksyen Penawanan Data</strong> adalah untuk tujuan latihan dan rujukan
+            dalaman kakitangan sahaja. Kandungan yang dijana secara automatik daripada fail nota
+            hendaklah disemak bersama SOP rasmi, pekeliling terkini, atau penyelia unit sebelum
+            digunakan dalam tugasan operasi kritikal.
+          </p>
+        </section>
+
+        <section class="disclaimer-block">
+          <h3>2. Pengendalian Data Kakitangan</h3>
+          <p>
+            Maklumat yang dikumpul semasa log masuk atau pendaftaran kursus (Nama Penuh, ID Kakitangan,
+            E-mel Rasmi, Jabatan, E-mel Penyelia, rekod kemajuan bacaan, markah kuiz, dan nombor sijil)
+            digunakan secara eksklusif bagi tujuan pengurusan latihan dalaman dan pelaporan jam latihan.
+            Tiada data dikongsi kepada pihak ketiga di luar organisasi.
+          </p>
+        </section>
+
+        <section class="disclaimer-block">
+          <h3>3. Polisi Kuki &amp; Storan Pelayar</h3>
+          <p>
+            Portal ini menggunakan <strong>kuki sesi wajib (<code>akademi_session</code>)</strong>
+            yang bersifat <code>HttpOnly</code> dan <code>SameSite=Lax</code> untuk mengekalkan
+            pengesahan log masuk anda serta melindungi rekod kemajuan dan kuiz. Portal ini tidak
+            menggunakan kuki pengiklanan atau penjejakan pihak ketiga.
+          </p>
+        </section>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="openCookieFromDisclaimerBtn">Tetapan Kuki</button>
+        <button type="button" class="btn btn-primary" id="closeDisclaimerFooterBtn">Saya Faham</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Cookie Consent Banner -->
+  <aside
+    class="cookie-banner"
+    id="cookieConsentBanner"
+    role="region"
+    aria-label="Persetujuan Kuki dan Privasi"
+    hidden
+  >
+    <div class="container cookie-banner-inner">
+      <div class="cookie-banner-copy">
+        <p class="cookie-banner-title">Notis Kuki &amp; Penafian Portal</p>
+        <p class="cookie-banner-text">
+          Portal ini menggunakan kuki sesi wajib (<code>akademi_session</code>) untuk mengekalkan
+          log masuk, menjejak kemajuan bacaan 60 saat, dan merekodkan sijil anda.
+          <button type="button" class="link-reset" id="bannerOpenDisclaimerBtn">Baca Penafian &amp; Polisi Privasi</button>.
+        </p>
+      </div>
+      <div class="cookie-banner-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="acceptEssentialCookiesBtn">
+          Kuki Wajib Sahaja
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="acceptAllCookiesBtn">
+          Terima &amp; Teruskan
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Kebergantungan untuk ekstrak fail .docx & .pdf serta penyegerakan Google Drive (pilihan)
+python-docx>=1.1.0
+pypdf>=5.0.0
+google-api-python-client>=2.140.0
+google-auth>=2.30.0
