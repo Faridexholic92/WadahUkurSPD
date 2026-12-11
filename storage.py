@@ -580,8 +580,10 @@ class GoogleDriveStorageBackend:
         folder_id: str,
         service_account_file: Optional[str] = None,
         service_account_info: Optional[dict[str, Any]] = None,
+        oauth_info: Optional[dict[str, str]] = None,
     ) -> None:
         from google.oauth2 import service_account
+        from google.oauth2.credentials import Credentials
         from googleapiclient.discovery import build
 
         self.folder_id = folder_id
@@ -589,7 +591,16 @@ class GoogleDriveStorageBackend:
         self._lock = threading.Lock()
 
         scopes = ["https://www.googleapis.com/auth/drive"]
-        if service_account_info:
+        if oauth_info:
+            creds = Credentials(
+                token=None,
+                refresh_token=oauth_info["refresh_token"],
+                token_uri="https://oauth2.googleapis.com/token",
+                client_id=oauth_info["client_id"],
+                client_secret=oauth_info["client_secret"],
+                scopes=scopes,
+            )
+        elif service_account_info:
             creds = service_account.Credentials.from_service_account_info(
                 service_account_info, scopes=scopes
             )
@@ -598,7 +609,7 @@ class GoogleDriveStorageBackend:
                 service_account_file, scopes=scopes
             )
         else:
-            raise ValueError("Kelayakan Service Account Google Drive tidak dibekalkan.")
+            raise ValueError("Kelayakan Google Drive tidak dibekalkan.")
 
         self.service = build("drive", "v3", credentials=creds, cache_discovery=False)
         self._data_file_id: Optional[str] = self._find_data_file_id()
@@ -745,11 +756,38 @@ def load_dotenv_file(env_path: Path) -> None:
 
 
 def create_storage_backend(base_dir: Path):
-    """Pilih GoogleDriveStorageBackend jika dikonfigurasi (via JSON env atau fail), jika tidak guna LocalStorageBackend."""
+    """Pilih GoogleDriveStorageBackend jika dikonfigurasi (OAuth2 atau Service Account), jika tidak guna LocalStorageBackend."""
     load_dotenv_file(base_dir / ".env")
     folder_id = os.environ.get("GOOGLE_DRIVE_FOLDER_ID", "").strip()
+    oauth_client_id = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+    oauth_client_secret = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+    oauth_refresh_token = os.environ.get("GOOGLE_OAUTH_REFRESH_TOKEN", "").strip()
     sa_json_raw = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip()
     sa_file = os.environ.get("GOOGLE_SERVICE_ACCOUNT_FILE", "").strip()
+
+    if folder_id and oauth_client_id and oauth_client_secret and oauth_refresh_token:
+        try:
+            return GoogleDriveStorageBackend(
+                folder_id=folder_id,
+                oauth_info={
+                    "client_id": oauth_client_id,
+                    "client_secret": oauth_client_secret,
+                    "refresh_token": oauth_refresh_token,
+                },
+            )
+        except ImportError:
+            return LocalStorageBackend(
+                base_dir,
+                fallback_reason=(
+                    "Pakej Google Drive belum dipasang. Jalankan 'pip install -r requirements.txt' "
+                    "untuk mengaktifkan penyegerakan Google Drive."
+                ),
+            )
+        except Exception as exc:
+            return LocalStorageBackend(
+                base_dir,
+                fallback_reason=f"Gagal menyambung ke Google Drive melalui OAuth ({exc}). Menggunakan storan tempatan.",
+            )
 
     if folder_id and sa_json_raw:
         try:
