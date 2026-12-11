@@ -249,6 +249,21 @@ def compute_course_views(data: dict[str, Any], user: Optional[dict[str, Any]] = 
         copy_c["passScore"] = int(course.get("passScore", 70))
         copy_c["hasSelfLearning"] = copy_c["moduleCount"] > 0
         copy_c["userProgress"] = build_user_progress_summary(data, course, learner_key)
+
+        if not user:
+            raw_trainer = str(copy_c.get("trainer", ""))
+            if "(" in raw_trainer and ")" in raw_trainer:
+                unit = raw_trainer.split("(", 1)[1].rsplit(")", 1)[0].strip()
+                copy_c["trainer"] = f"Jurulatih ({unit})"
+            else:
+                copy_c["trainer"] = "Jurulatih Dalaman"
+            fmt = copy_c.get("format", "")
+            copy_c["location"] = (
+                "Dalam Talian (Pautan selepas pengesahan)"
+                if fmt == "Dalam Talian"
+                else "Dimaklumkan selepas log masuk / pendaftaran"
+            )
+
         courses_out.append(copy_c)
     return courses_out
 
@@ -326,6 +341,11 @@ def validate_course_payload(
 
 class PortalRequestHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    server_version = "WadahUkur"
+    sys_version = ""
+
+    def version_string(self) -> str:
+        return "WadahUkur"
 
     def log_message(self, fmt: str, *args: Any) -> None:
         print(f"[Portal] {self.address_string()} - {fmt % args}")
@@ -372,6 +392,12 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header(
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=(), usb=(), payment=()",
+        )
+        if self._is_https_request():
+            self.send_header("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
         if include_csp:
             self.send_header(
                 "Content-Security-Policy",
@@ -397,7 +423,8 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             for k, v in extra_headers.items():
                 self.send_header(k, v)
         self.end_headers()
-        self.wfile.write(raw)
+        if not getattr(self, "_head_only", False):
+            self.wfile.write(raw)
 
     def _send_bytes(
         self,
@@ -414,7 +441,8 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             for k, v in extra_headers.items():
                 self.send_header(k, v)
         self.end_headers()
-        self.wfile.write(data)
+        if not getattr(self, "_head_only", False):
+            self.wfile.write(data)
 
     def _read_body(self, max_bytes: int = MAX_UPLOAD_BYTES + 1024 * 1024) -> Optional[bytes]:
         try:
@@ -455,8 +483,15 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         return user
 
     # ------------------------------------------------------------------
-    # GET Routes
+    # HEAD & GET Routes
     # ------------------------------------------------------------------
+    def do_HEAD(self) -> None:
+        self._head_only = True
+        try:
+            self.do_GET()
+        finally:
+            self._head_only = False
+
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -654,6 +689,7 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
 
         storage_info = dict(STORAGE.status_info())
         if not (user and user.get("role") == "admin"):
+            storage_info.pop("folderId", None)
             storage_info["note"] = (
                 "Storan Google Drive aktif."
                 if storage_info.get("mode") == "gdrive"
