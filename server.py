@@ -543,6 +543,13 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             self._handle_export_learning_report_csv()
             return
 
+        admin_content_match = re.match(r"^/api/admin/courses/([A-Za-z0-9_-]+)/content$", path)
+        if admin_content_match:
+            if not self._require_admin():
+                return
+            self._handle_admin_get_course_content(admin_content_match.group(1))
+            return
+
         learn_match = re.match(r"^/api/courses/([A-Za-z0-9_-]+)/learn$", path)
         if learn_match:
             self._handle_get_course_learn(learn_match.group(1))
@@ -632,6 +639,13 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             if not self._require_admin():
                 return
             self._handle_update_course(course_match.group(1))
+            return
+
+        admin_content_match = re.match(r"^/api/admin/courses/([A-Za-z0-9_-]+)/content$", path)
+        if admin_content_match:
+            if not self._require_admin():
+                return
+            self._handle_admin_update_course_content(admin_content_match.group(1))
             return
 
         self._send_json(404, {"error": "Laluan tidak dijumpai."})
@@ -1251,6 +1265,132 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Sijil tidak dijumpai."})
             return
         self._send_json(200, {"certificate": cert})
+
+    def _handle_admin_get_course_content(self, course_id: str) -> None:
+        data = STORAGE.load_data()
+        course = next((c for c in data.get("courses", []) if c["id"] == course_id), None)
+        if not course:
+            self._send_json(404, {"error": "Kursus tidak dijumpai."})
+            return
+        self._send_json(
+            200,
+            {
+                "course": {
+                    "id": course["id"],
+                    "code": course["code"],
+                    "title": course["title"],
+                    "passScore": int(course.get("passScore", 70)),
+                    "quizPickCount": int(course.get("quizPickCount") or len(course.get("quiz", []))),
+                },
+                "modules": course.get("modules", []),
+                "quiz": course.get("quiz", []),
+            },
+        )
+
+    def _handle_admin_update_course_content(self, course_id: str) -> None:
+        body = self._read_json()
+        if body is None:
+            return
+
+        try:
+            pass_score = int(body.get("passScore", 70))
+            quiz_pick_count = int(body.get("quizPickCount", 5))
+        except (TypeError, ValueError):
+            self._send_json(400, {"error": "Markah lulus dan bilangan soalan mesti berupa nombor bulat."})
+            return
+
+        if pass_score < 50 or pass_score > 100:
+            self._send_json(400, {"error": "Markah lulus mestilah antara 50% hingga 100%."})
+            return
+
+        raw_modules = body.get("modules", [])
+        raw_quiz = body.get("quiz", [])
+        if not isinstance(raw_modules, list) or not isinstance(raw_quiz, list):
+            self._send_json(400, {"error": "Format modul atau kuiz tidak sah."})
+            return
+
+        cleaned_modules: list[dict[str, Any]] = []
+        for idx, m in enumerate(raw_modules, start=1):
+            if not isinstance(m, dict):
+                continue
+            m_title = str(m.get("title", "")).strip()
+            m_content = str(m.get("content", "")).strip()
+            if not m_title or not m_content:
+                self._send_json(400, {"error": f"Tajuk dan kandungan Modul {idx} tidak boleh kosong."})
+                return
+            raw_kps = m.get("keyPoints", [])
+            if isinstance(raw_kps, str):
+                kps = [line.strip() for line in raw_kps.splitlines() if line.strip()]
+            elif isinstance(raw_kps, list):
+                kps = [str(x).strip() for x in raw_kps if str(x).strip()]
+            else:
+                kps = []
+            est_mins = max(1, (len(m_content.split()) + 139) // 140)
+            cleaned_modules.append(
+                {
+                    "id": str(m.get("id", "")).strip() or f"mod-{idx}-{uuid.uuid4().hex[:5]}",
+                    "order": idx,
+                    "title": m_title,
+                    "content": m_content,
+                    "keyPoints": kps,
+                    "estMinutes": est_mins,
+                }
+            )
+
+        cleaned_quiz: list[dict[str, Any]] = []
+        for idx, q in enumerate(raw_quiz, start=1):
+            if not isinstance(q, dict):
+                continue
+            q_prompt = str(q.get("prompt", "")).strip()
+            raw_opts = q.get("options", [])
+            opts = [str(o).strip() for o in raw_opts if str(o).strip()] if isinstance(raw_opts, list) else []
+            if not q_prompt or len(opts) < 2:
+                self._send_json(400, {"error": f"Soalan {idx} memerlukan teks soalan dan sekurang-kurangnya 2 pilihan jawapan."})
+                return
+            try:
+                correct_idx = int(q.get("correctIndex", 0))
+            except (TypeError, ValueError):
+                correct_idx = 0
+            if correct_idx < 0 or correct_idx >= len(opts):
+                correct_idx = 0
+            cleaned_quiz.append(
+                {
+                    "id": str(q.get("id", "")).strip() or f"q-{uuid.uuid4().hex[:6]}",
+                    "moduleTitle": str(q.get("moduleTitle", "")).strip() or "Umum",
+                    "prompt": q_prompt,
+                    "options": opts,
+                    "correctIndex": correct_idx,
+                    "explanation": str(q.get("explanation", "")).strip() or "Rujuk nota modul berkaitan.",
+                }
+            )
+
+        effective_pick = min(max(1, quiz_pick_count), len(cleaned_quiz)) if cleaned_quiz else 0
+        outcome: dict[str, Any] = {}
+
+        def mutate(data: dict[str, Any]) -> None:
+            course = next((c for c in data.get("courses", []) if c["id"] == course_id), None)
+            if not course:
+                outcome["status"] = 404
+                outcome["error"] = "Kursus tidak dijumpai."
+                return
+            course["modules"] = cleaned_modules
+            course["quiz"] = cleaned_quiz
+            course["passScore"] = pass_score
+            course["quizPickCount"] = effective_pick
+
+        STORAGE.mutate_data(mutate)
+        if "error" in outcome:
+            self._send_json(outcome["status"], {"error": outcome["error"]})
+            return
+        self._send_json(
+            200,
+            {
+                "ok": True,
+                "moduleCount": len(cleaned_modules),
+                "quizBankCount": len(cleaned_quiz),
+                "quizCount": effective_pick,
+            },
+        )
 
     def _handle_create_course(self) -> None:
         body = self._read_json()

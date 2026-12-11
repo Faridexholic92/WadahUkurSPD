@@ -293,7 +293,7 @@
 
           <div class="hero-actions">
             <a class="btn btn-primary" href="#katalog">Teroka Katalog Kursus</a>
-            <a class="btn btn-secondary" href="#proses">Lihat Syarat &amp; Proses</a>
+            <button type="button" class="btn btn-secondary" id="heroVerifyCertBtn">Semak &amp; Sah Sijil</button>
           </div>
 
           <dl class="hero-facts" aria-label="Maklumat asas latihan">
@@ -352,6 +352,10 @@
             <div class="stat-box">
               <span class="stat-value" id="statCertificates">0</span>
               <span class="stat-label">Sijil Diperoleh</span>
+            </div>
+            <div class="stat-box stat-box-accent">
+              <span class="stat-value" id="statHours">0 / 24 jam</span>
+              <span class="stat-label">Sasaran Jam Tahunan</span>
             </div>
           </div>
         </div>
@@ -428,7 +432,9 @@
 
         <!-- Course Grid -->
         <div class="course-grid" id="courseGrid" aria-live="polite">
-          <!-- Rendered by app.js -->
+          <div class="skeleton-card" aria-hidden="true"></div>
+          <div class="skeleton-card" aria-hidden="true"></div>
+          <div class="skeleton-card" aria-hidden="true"></div>
         </div>
 
         <!-- Filtered Empty State -->
@@ -1092,6 +1098,7 @@
       </div>
 
       <div class="modal-footer no-print">
+        <button type="button" class="btn btn-secondary" id="copyCertLinkBtn">Salin Pautan Sijil</button>
         <button type="button" class="btn btn-secondary" id="closeCertFooterBtn">Tutup</button>
         <button type="button" class="btn btn-primary" id="printCertBtn">Cetak / Simpan PDF</button>
       </div>
@@ -1201,6 +1208,57 @@
       </div>
     </div>
   </aside>
+
+  <!-- 12. Admin: Course Modules & Quiz Editor Modal -->
+  <dialog class="modal modal-xl" id="courseContentDialog" aria-labelledby="contentEditorTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow" id="contentEditorCode">KOD KURSUS</p>
+          <h2 id="contentEditorTitle">Urus Modul Bacaan &amp; Kuiz</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeContentEditor" aria-label="Tutup editor modul dan kuiz">&times;</button>
+      </div>
+
+      <form id="courseContentForm" novalidate>
+        <input type="hidden" id="contentCourseId" />
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="contentPassScore">Markah Lulus Kuiz (%)</label>
+            <input type="number" id="contentPassScore" min="50" max="100" value="70" required />
+          </div>
+          <div class="form-field">
+            <label for="contentQuizPick">Bilangan Soalan Dipapar Setiap Cubaan</label>
+            <input type="number" id="contentQuizPick" min="1" max="20" value="5" required />
+          </div>
+        </div>
+
+        <div class="content-editor-section">
+          <div class="content-editor-head">
+            <h3>Modul Bacaan</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="addEditorModuleBtn">+ Tambah Modul</button>
+          </div>
+          <div id="editorModulesList" class="editor-stack"></div>
+        </div>
+
+        <div class="content-editor-section">
+          <div class="content-editor-head">
+            <h3>Bank Soalan Kuiz</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="addEditorQuestionBtn">+ Tambah Soalan</button>
+          </div>
+          <div id="editorQuizList" class="editor-stack"></div>
+        </div>
+
+        <div class="form-alert" id="courseContentError" role="alert" hidden></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelContentEditor">Batal</button>
+          <button type="submit" class="btn btn-primary" id="saveCourseContentBtn">Simpan Modul &amp; Kuiz</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
 
   <script src="app.js" defer></script>
 </body>

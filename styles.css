@@ -704,6 +704,7 @@ code {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: 0 12px 32px -18px rgba(20, 36, 30, 0.16);
 }
 
 .hero-panel-header {
@@ -1062,11 +1063,13 @@ code {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 1.35rem;
-  transition: border-color 150ms ease;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
 .course-card:hover {
   border-color: var(--border-strong);
+  box-shadow: 0 12px 26px -16px rgba(20, 36, 30, 0.18);
+  transform: translateY(-2px);
 }
 
 .course-card-top {
@@ -1964,6 +1967,78 @@ code {
   background-color: transparent;
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.35);
+}
+
+.stat-box-accent {
+  background-color: var(--surface-tint);
+  border-color: var(--border-strong);
+}
+
+.skeleton-card {
+  height: 310px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: linear-gradient(90deg, var(--surface) 25%, var(--canvas-subtle) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s infinite linear;
+}
+
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.content-editor-section {
+  margin-top: 1.25rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.content-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.editor-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.editor-item {
+  padding: 1rem;
+  background-color: var(--canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.editor-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.editor-item-head strong {
+  font-size: 0.88rem;
+  color: var(--action);
+}
+
+.editor-options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .editor-options-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .cookie-banner-actions .btn-secondary:hover {

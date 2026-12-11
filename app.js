@@ -20,6 +20,12 @@ const state = {
   adminProgStatusFilter: "semua",
   adminProgCourseFilter: "semua",
   activeMaterialsCourseId: null,
+  activeCertVerifyUrl: "",
+  contentEditor: {
+    courseId: null,
+    modules: [],
+    quiz: []
+  },
   pendingLearnCourseId: null,
   learning: {
     course: null,
@@ -65,7 +71,9 @@ const els = {
   statInProgress: document.getElementById("statInProgress"),
   statCompleted: document.getElementById("statCompleted"),
   statCertificates: document.getElementById("statCertificates"),
+  statHours: document.getElementById("statHours"),
   myLearningBody: document.getElementById("myLearningBody"),
+  heroVerifyCertBtn: document.getElementById("heroVerifyCertBtn"),
   heroStorageLabel: document.getElementById("heroStorageLabel"),
   heroStorageTag: document.getElementById("heroStorageTag"),
   heroAdminLoginLink: document.getElementById("heroAdminLoginLink"),
@@ -188,6 +196,7 @@ const els = {
   certificateDialog: document.getElementById("certificateDialog"),
   closeCertDialog: document.getElementById("closeCertDialog"),
   closeCertFooterBtn: document.getElementById("closeCertFooterBtn"),
+  copyCertLinkBtn: document.getElementById("copyCertLinkBtn"),
   printCertBtn: document.getElementById("printCertBtn"),
   certificateSheet: document.getElementById("certificateSheet"),
   openVerifyCertBtn: document.getElementById("openVerifyCertBtn"),
@@ -198,6 +207,23 @@ const els = {
   verifyCertError: document.getElementById("verifyCertError"),
   cancelVerifyCert: document.getElementById("cancelVerifyCert"),
   submitVerifyCertBtn: document.getElementById("submitVerifyCertBtn"),
+
+  // Admin Course Content Editor
+  courseContentDialog: document.getElementById("courseContentDialog"),
+  closeContentEditor: document.getElementById("closeContentEditor"),
+  cancelContentEditor: document.getElementById("cancelContentEditor"),
+  courseContentForm: document.getElementById("courseContentForm"),
+  contentEditorCode: document.getElementById("contentEditorCode"),
+  contentEditorTitle: document.getElementById("contentEditorTitle"),
+  contentCourseId: document.getElementById("contentCourseId"),
+  contentPassScore: document.getElementById("contentPassScore"),
+  contentQuizPick: document.getElementById("contentQuizPick"),
+  editorModulesList: document.getElementById("editorModulesList"),
+  editorQuizList: document.getElementById("editorQuizList"),
+  addEditorModuleBtn: document.getElementById("addEditorModuleBtn"),
+  addEditorQuestionBtn: document.getElementById("addEditorQuestionBtn"),
+  courseContentError: document.getElementById("courseContentError"),
+  saveCourseContentBtn: document.getElementById("saveCourseContentBtn"),
 
   // Disclaimer & Cookie Consent
   disclaimerDialog: document.getElementById("disclaimerDialog"),
@@ -657,6 +683,14 @@ function renderAdminConsole() {
                 <button
                   type="button"
                   class="btn btn-secondary btn-sm"
+                  data-admin-action="content-editor"
+                  data-course-id="${escapeHtml(c.id)}"
+                >
+                  Modul &amp; Kuiz
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
                   data-admin-action="edit-course"
                   data-course-id="${escapeHtml(c.id)}"
                 >
@@ -880,11 +914,15 @@ function renderMyLearningDashboard() {
   });
   const completed = selfLearningCourses.filter((c) => (c.userProgress || {}).passed);
   const certs = completed.filter((c) => (c.userProgress || {}).certificate);
+  const totalHours = completed.reduce((acc, c) => acc + (Number(c.durationHours) || 0), 0);
 
   els.myLearningStats.hidden = false;
   els.statInProgress.textContent = String(inProgress.length);
   els.statCompleted.textContent = String(completed.length);
   els.statCertificates.textContent = String(certs.length);
+  if (els.statHours) {
+    els.statHours.textContent = `${totalHours} / 24 jam`;
+  }
 
   if (inProgress.length === 0 && completed.length === 0) {
     const quickPick = selfLearningCourses.slice(0, 2);
@@ -2052,6 +2090,7 @@ async function openCertificateModal(certId) {
       year: "numeric"
     });
     const verifyUrl = `${window.location.origin}/?sijil=${encodeURIComponent(cert.id)}`;
+    state.activeCertVerifyUrl = verifyUrl;
     const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(verifyUrl)}`;
 
     els.certificateSheet.innerHTML = `
@@ -2119,6 +2158,180 @@ async function handleVerifyCertSubmit(event) {
     els.verifyCertError.hidden = false;
   } finally {
     els.submitVerifyCertBtn.disabled = false;
+  }
+}
+
+/* ==========================================================================
+   Admin: Course Modules & Quiz Editor
+   ========================================================================== */
+function syncEditorDraftFromDom() {
+  const modCards = els.editorModulesList.querySelectorAll("[data-mod-idx]");
+  state.contentEditor.modules = Array.from(modCards).map((card) => {
+    const idx = Number(card.dataset.modIdx);
+    const existing = state.contentEditor.modules[idx] || {};
+    return {
+      id: existing.id || "",
+      title: card.querySelector("[data-field='mod-title']").value,
+      content: card.querySelector("[data-field='mod-content']").value,
+      keyPoints: card.querySelector("[data-field='mod-keypoints']").value
+    };
+  });
+
+  const qCards = els.editorQuizList.querySelectorAll("[data-q-idx]");
+  state.contentEditor.quiz = Array.from(qCards).map((card) => {
+    const idx = Number(card.dataset.qIdx);
+    const existing = state.contentEditor.quiz[idx] || {};
+    const options = Array.from(card.querySelectorAll("[data-field='q-opt']")).map((inp) => inp.value);
+    return {
+      id: existing.id || "",
+      moduleTitle: existing.moduleTitle || "Umum",
+      prompt: card.querySelector("[data-field='q-prompt']").value,
+      options,
+      correctIndex: Number(card.querySelector("[data-field='q-correct']").value) || 0,
+      explanation: card.querySelector("[data-field='q-explanation']").value
+    };
+  });
+}
+
+function renderCourseContentEditor() {
+  const { modules, quiz } = state.contentEditor;
+
+  if (modules.length === 0) {
+    els.editorModulesList.innerHTML = `<div class="materials-empty">Tiada modul bacaan. Klik "+ Tambah Modul" untuk mencipta modul.</div>`;
+  } else {
+    els.editorModulesList.innerHTML = modules
+      .map((m, idx) => {
+        const kpText = Array.isArray(m.keyPoints) ? m.keyPoints.join("\n") : m.keyPoints || "";
+        return `
+          <div class="editor-item" data-mod-idx="${idx}">
+            <div class="editor-item-head">
+              <strong>Modul ${idx + 1}</strong>
+              <button type="button" class="btn btn-danger-ghost" data-editor-remove="module" data-idx="${idx}">Buang</button>
+            </div>
+            <div class="form-field">
+              <label>Tajuk Modul</label>
+              <input type="text" data-field="mod-title" value="${escapeHtml(m.title)}" required />
+            </div>
+            <div class="form-field">
+              <label>Kandungan Nota Modul</label>
+              <textarea rows="4" data-field="mod-content" required>${escapeHtml(m.content)}</textarea>
+            </div>
+            <div class="form-field" style="margin-bottom:0;">
+              <label>Isi Penting (satu baris bagi setiap poin)</label>
+              <textarea rows="2" data-field="mod-keypoints">${escapeHtml(kpText)}</textarea>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  if (quiz.length === 0) {
+    els.editorQuizList.innerHTML = `<div class="materials-empty">Tiada soalan kuiz. Klik "+ Tambah Soalan" untuk menambah soalan.</div>`;
+  } else {
+    const letters = ["A", "B", "C", "D"];
+    els.editorQuizList.innerHTML = quiz
+      .map((q, idx) => {
+        const opts = (q.options || []).slice(0, 4);
+        while (opts.length < 4) opts.push("");
+        const correctIdx = Number(q.correctIndex ?? 0);
+        return `
+          <div class="editor-item" data-q-idx="${idx}">
+            <div class="editor-item-head">
+              <strong>Soalan ${idx + 1}</strong>
+              <button type="button" class="btn btn-danger-ghost" data-editor-remove="quiz" data-idx="${idx}">Buang</button>
+            </div>
+            <div class="form-field">
+              <label>Teks Soalan</label>
+              <textarea rows="2" data-field="q-prompt" required>${escapeHtml(q.prompt)}</textarea>
+            </div>
+            <div class="editor-options-grid">
+              ${opts
+                .map(
+                  (optVal, oIdx) => `
+                  <div class="form-field" style="margin-bottom:0;">
+                    <label>Pilihan ${letters[oIdx]}</label>
+                    <input type="text" data-field="q-opt" value="${escapeHtml(optVal)}" />
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+            <div class="form-row">
+              <div class="form-field" style="margin-bottom:0;">
+                <label>Jawapan Tepat</label>
+                <select data-field="q-correct">
+                  ${letters
+                    .map(
+                      (l, oIdx) =>
+                        `<option value="${oIdx}" ${correctIdx === oIdx ? "selected" : ""}>Pilihan ${l}</option>`
+                    )
+                    .join("")}
+                </select>
+              </div>
+              <div class="form-field" style="margin-bottom:0;">
+                <label>Penjelasan Jawapan</label>
+                <input type="text" data-field="q-explanation" value="${escapeHtml(q.explanation || "")}" />
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+}
+
+async function openCourseContentModal(courseId) {
+  els.courseContentError.hidden = true;
+  try {
+    const res = await apiFetch(`/api/admin/courses/${encodeURIComponent(courseId)}/content`);
+    state.contentEditor = {
+      courseId,
+      modules: res.modules || [],
+      quiz: res.quiz || []
+    };
+    els.contentCourseId.value = courseId;
+    els.contentEditorCode.textContent = `${res.course.code} · Editor Kandungan`;
+    els.contentEditorTitle.textContent = `Modul & Kuiz: ${res.course.title}`;
+    els.contentPassScore.value = res.course.passScore ?? 70;
+    els.contentQuizPick.value = res.course.quizPickCount || Math.max(1, (res.quiz || []).length);
+    renderCourseContentEditor();
+    els.courseContentDialog.showModal();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function handleSaveCourseContent(event) {
+  event.preventDefault();
+  els.courseContentError.hidden = true;
+  syncEditorDraftFromDom();
+
+  const courseId = els.contentCourseId.value;
+  const payload = {
+    passScore: Number(els.contentPassScore.value),
+    quizPickCount: Number(els.contentQuizPick.value),
+    modules: state.contentEditor.modules,
+    quiz: state.contentEditor.quiz
+  };
+
+  els.saveCourseContentBtn.disabled = true;
+  els.saveCourseContentBtn.textContent = "Menyimpan...";
+  try {
+    const res = await apiFetch(`/api/admin/courses/${encodeURIComponent(courseId)}/content`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    els.courseContentDialog.close();
+    await refreshBootstrap();
+    showToast(`Modul (${res.moduleCount}) & bank kuiz (${res.quizBankCount} soalan) berjaya disimpan.`);
+  } catch (err) {
+    els.courseContentError.textContent = err.message;
+    els.courseContentError.hidden = false;
+  } finally {
+    els.saveCourseContentBtn.disabled = false;
+    els.saveCourseContentBtn.textContent = "Simpan Modul & Kuiz";
   }
 }
 
@@ -2345,14 +2558,27 @@ function initEvents() {
   // Certificate Dialog & Verification
   els.closeCertDialog.addEventListener("click", () => els.certificateDialog.close());
   els.closeCertFooterBtn.addEventListener("click", () => els.certificateDialog.close());
+  els.copyCertLinkBtn.addEventListener("click", async () => {
+    if (!state.activeCertVerifyUrl) return;
+    try {
+      await navigator.clipboard.writeText(state.activeCertVerifyUrl);
+      showToast("Pautan pengesahan sijil telah disalin.");
+    } catch {
+      showToast("Salin pautan daripada sijil: " + state.activeCertVerifyUrl);
+    }
+  });
   els.printCertBtn.addEventListener("click", () => window.print());
   bindBackdropClose(els.certificateDialog);
 
-  els.openVerifyCertBtn.addEventListener("click", () => {
+  const openVerifyModal = () => {
     els.verifyCertError.hidden = true;
     els.verifyCertForm.reset();
     els.verifyCertDialog.showModal();
-  });
+  };
+  els.openVerifyCertBtn.addEventListener("click", openVerifyModal);
+  if (els.heroVerifyCertBtn) {
+    els.heroVerifyCertBtn.addEventListener("click", openVerifyModal);
+  }
   els.closeVerifyCertDialog.addEventListener("click", () => els.verifyCertDialog.close());
   els.cancelVerifyCert.addEventListener("click", () => els.verifyCertDialog.close());
   els.verifyCertForm.addEventListener("submit", handleVerifyCertSubmit);
@@ -2382,12 +2608,56 @@ function initEvents() {
     if (!btn) return;
     const { adminAction, courseId } = btn.dataset;
     if (adminAction === "materials") openMaterialsManagerModal(courseId);
+    if (adminAction === "content-editor") openCourseContentModal(courseId);
     if (adminAction === "edit-course") {
       const course = state.courses.find((c) => c.id === courseId);
       if (course) openCourseEditorModal(course);
     }
     if (adminAction === "delete-course") handleDeleteCourse(courseId);
   });
+
+  // Course Content Editor Dialog
+  els.closeContentEditor.addEventListener("click", () => els.courseContentDialog.close());
+  els.cancelContentEditor.addEventListener("click", () => els.courseContentDialog.close());
+  els.courseContentForm.addEventListener("submit", handleSaveCourseContent);
+  els.addEditorModuleBtn.addEventListener("click", () => {
+    syncEditorDraftFromDom();
+    const num = state.contentEditor.modules.length + 1;
+    state.contentEditor.modules.push({
+      id: "",
+      title: `Modul ${num}: Tajuk Baharu`,
+      content: "",
+      keyPoints: []
+    });
+    renderCourseContentEditor();
+  });
+  els.addEditorQuestionBtn.addEventListener("click", () => {
+    syncEditorDraftFromDom();
+    state.contentEditor.quiz.push({
+      id: "",
+      moduleTitle: "Umum",
+      prompt: "",
+      options: ["", "", "", ""],
+      correctIndex: 0,
+      explanation: ""
+    });
+    renderCourseContentEditor();
+  });
+  const handleRemoveEditorItem = (e) => {
+    const btn = e.target.closest("button[data-editor-remove]");
+    if (!btn) return;
+    syncEditorDraftFromDom();
+    const idx = Number(btn.dataset.idx);
+    if (btn.dataset.editorRemove === "module") {
+      state.contentEditor.modules.splice(idx, 1);
+    } else if (btn.dataset.editorRemove === "quiz") {
+      state.contentEditor.quiz.splice(idx, 1);
+    }
+    renderCourseContentEditor();
+  };
+  els.editorModulesList.addEventListener("click", handleRemoveEditorItem);
+  els.editorQuizList.addEventListener("click", handleRemoveEditorItem);
+  bindBackdropClose(els.courseContentDialog);
 
   els.adminRegsTbody.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-action='cancel-reg']");
