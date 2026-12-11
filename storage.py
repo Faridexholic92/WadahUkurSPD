@@ -18,429 +18,746 @@ from pathlib import Path
 from typing import Any, Optional, Tuple
 
 
+CATALOG_VERSION = "spd-2027-v1"
+
 DEFAULT_COURSES = [
     {
-        "id": "kdp-101",
-        "code": "KDP-101",
-        "title": "Analisis Data Operasi Menggunakan Excel & Power Query",
-        "category": "Teknikal & Digital",
+        "id": "spd-01",
+        "code": "SPD-01",
+        "title": "Pengenalan Portal MySPD V2",
+        "category": "Generik",
         "format": "Bersemuka",
-        "date": "14 Jan 2027",
-        "time": "9:00 pagi – 4:30 petang",
+        "date": "25.01.2027 (1 Hari)",
+        "time": "8:30 pagi – 4:30 petang",
         "durationHours": 7,
-        "location": "Makmal Latihan B, Aras 3",
-        "trainer": "En. Hafizuddin Roslan (Unit Analitik)",
-        "prerequisite": "Asas penggunaan hamparan Excel",
-        "seatsTotal": 20,
-        "seatsTaken": 14,
+        "location": "Seksyen Penawanan Data, BPT Sabah",
+        "trainer": "Seksyen Penawanan Data (BPT Sabah)",
+        "prerequisite": "Kakitangan Seksyen Penawanan Data, BPT Sabah",
+        "seatsTotal": 21,
+        "seatsTaken": 0,
         "summary": (
-            "Pelajari kaedah membersihkan data mentah, membina papan pemuka ringkas, "
-            "dan mengautomasikan laporan mingguan tanpa makro rumit."
+            "Memberi pendedahan dan kefahaman kepada peserta mengenai fungsi, ciri-ciri baharu serta "
+            "tatacara penggunaan Portal MySPD V2 bagi melancarkan pengurusan maklumat dan pemantauan aktiviti."
         ),
         "objectives": [
-            "Menggabungkan fail laporan daripada pelbagai jabatan menggunakan Power Query.",
-            "Menyusun Jadual Pangsi (Pivot Table) dan petunjuk utama yang mudah dibaca pihak pengurusan.",
-            "Mengelakkan ralat formula lazim dalam penyediaan laporan bulanan.",
-        ],
-        "materials": [
-            {
-                "id": "mat-seed-1",
-                "type": "link",
-                "title": "Panduan Rasmi Microsoft Power Query",
-                "url": "https://learn.microsoft.com/en-us/power-query/",
-                "description": "Rujukan langkah demi langkah untuk latihan pembersihan data sebelum bengkel.",
-                "uploadedBy": "Admin Latihan",
-                "uploadedAt": "2026-12-01T09:00:00Z",
-            }
-        ],
-        "passScore": 70,
-        "modules": [
-            {
-                "id": "kdp101-m1",
-                "order": 1,
-                "title": "Modul 1: Pengenalan Power Query & Import Data",
-                "estMinutes": 3,
-                "content": (
-                    "Power Query ialah alat terbina dalam Microsoft Excel yang membolehkan kakitangan mengimport, "
-                    "menggabungkan, dan membersihkan data mentah daripada pelbagai fail CSV atau Excel secara automatik.\n\n"
-                    "Berbanding menyalin dan menampal data secara manual setiap minggu, setiap langkah pembersihan "
-                    "dalam Power Query direkodkan supaya anda hanya perlu menekan butang Refresh apabila fail baharu masuk."
-                ),
-                "keyPoints": [
-                    "Gunakan menu Data > Get Data untuk menyambung fail CSV atau folder laporan.",
-                    "Setiap langkah transformasi direkodkan secara automatik dan boleh diulang dengan satu klik Refresh.",
-                ],
-            },
-            {
-                "id": "kdp101-m2",
-                "order": 2,
-                "title": "Modul 2: Pembersihan Data & Jadual Pangsi (Pivot Table)",
-                "estMinutes": 3,
-                "content": (
-                    "Sebelum membina laporan pengurusan, pastikan baris kosong dibuang, jenis data tarikh dan angka "
-                    "ditetapkan dengan tepat, serta tiada ruang kosong tersembunyi (Trim).\n\n"
-                    "Selepas data bersih dimuatkan ke helaian Excel, gunakan Pivot Table untuk meringkaskan jumlah "
-                    "mengikut jabatan, bulan, atau kategori tanpa menulis formula panjang yang mudah ralat."
-                ),
-                "keyPoints": [
-                    "Buang baris kosong dan gunakan fungsi Trim bagi mengelakkan kategori berganda.",
-                    "Pivot Table meringkaskan data besar dengan cepat dan mengurangkan ralat formula manual.",
-                ],
-            },
-        ],
-        "quiz": [
-            {
-                "id": "kdp101-q1",
-                "moduleTitle": "Modul 1: Pengenalan Power Query & Import Data",
-                "prompt": "Apakah kelebihan utama menggunakan Power Query berbanding salin-dan-tampal manual dalam Excel?",
-                "options": [
-                    "Langkah pembersihan data direkodkan dan boleh dikemas kini semula dengan satu klik Refresh.",
-                    "Ia menukar fail Excel menjadi pembentangan slaid secara automatik.",
-                    "Ia memadamkan semua fail asal selepas dibuka.",
-                    "Ia hanya boleh digunakan apabila tiada sambungan komputer.",
-                ],
-                "correctIndex": 0,
-                "explanation": "Power Query merekodkan semua langkah pembersihan supaya laporan berulang boleh dikemas kini dengan klik Refresh.",
-            },
-            {
-                "id": "kdp101-q2",
-                "moduleTitle": "Modul 2: Pembersihan Data & Jadual Pangsi (Pivot Table)",
-                "prompt": "Mengapakah fungsi Trim penting semasa membersihkan data teks sebelum membina Pivot Table?",
-                "options": [
-                    "Untuk membuang ruang kosong tersembunyi supaya nama jabatan tidak terpecah menjadi kategori berganda.",
-                    "Untuk memadamkan semua angka dalam jadual kewangan.",
-                    "Untuk menukar warna latar belakang helaian kerja.",
-                    "Untuk mengunci fail dengan kata laluan.",
-                ],
-                "correctIndex": 0,
-                "explanation": "Ruang kosong tersembunyi menyebabkan nilai seperti 'Operasi' dan 'Operasi ' dikira sebagai dua kategori berbeza.",
-            },
-            {
-                "id": "kdp101-q3",
-                "moduleTitle": "Modul 2: Pembersihan Data & Jadual Pangsi (Pivot Table)",
-                "prompt": "Apakah kegunaan utama Pivot Table dalam penyediaan laporan bulanan?",
-                "options": [
-                    "Meringkaskan data besar mengikut kategori atau bulan dengan pantas tanpa formula rumit.",
-                    "Menghantar e-mel peringatan kepada semua kakitangan secara automatik.",
-                    "Mengimbas virus pada fail lampiran jabatan.",
-                    "Mencetak sijil penyertaan kursus.",
-                ],
-                "correctIndex": 0,
-                "explanation": "Pivot Table membantu meringkaskan dan menganalisis data operasi dengan cepat dan tepat.",
-            },
-        ],
-    },
-    {
-        "id": "kdp-104",
-        "code": "KDP-104",
-        "title": "Keselamatan Siber & Perlindungan Data Dalaman (PDPA)",
-        "category": "Pematuhan & Keselamatan",
-        "format": "Dalam Talian",
-        "date": "19 Jan 2027",
-        "time": "9:30 pagi – 12:30 tengah hari",
-        "durationHours": 3,
-        "location": "Microsoft Teams (Pautan dihantar selepas pengesahan)",
-        "trainer": "Pn. Sabrina Chong (Unit Pematuhan & Risiko)",
-        "prerequisite": "Wajib untuk semua kakitangan baharu dan tahunan",
-        "seatsTotal": 60,
-        "seatsTaken": 42,
-        "summary": (
-            "Kenal pasti ancaman pancingan data (phishing), tatacara pengendalian dokumen sulit, "
-            "serta tanggungjawab kakitangan di bawah polisi keselamatan maklumat."
-        ),
-        "objectives": [
-            "Mengesan tanda e-mel pancingan data dan kaedah melaporkannya dengan segera.",
-            "Mematuhi garis panduan penyimpanan dan perkongsian data peribadi pelanggan.",
-            "Mengamalkan pengurusan kata laluan dan pengesahan dua faktor (2FA) yang betul.",
+            "Memahami fungsi utama dan ciri-ciri baharu dalam Portal MySPD V2.",
+            "Mengurus maklumat dan pemantauan aktiviti harian Seksyen Penawanan Data dengan lebih cekap.",
+            "Memastikan penyampaian perkhidmatan dalaman SPD berjalan secara sistematik.",
         ],
         "materials": [],
         "passScore": 70,
+        "quizPickCount": 3,
         "modules": [
             {
-                "id": "kdp104-m1",
+                "id": "spd01-m1",
                 "order": 1,
-                "title": "Modul 1: Mengesan E-mel Pancingan Data (Phishing)",
+                "title": "Modul 1: Fungsi & Ciri Baharu Portal MySPD V2",
                 "estMinutes": 3,
                 "content": (
-                    "Pancingan data (phishing) ialah teknik penyamaran melalui e-mel atau mesej yang "
-                    "mendesak kakitangan mengklik pautan palsu atau mendedahkan kata laluan.\n\n"
-                    "Tanda utama e-mel phishing termasuk alamat penghantar yang mencurigakan, nada "
-                    "mendesak seperti 'akaun akan disekat dalam 2 jam', serta lampiran fail yang tidak dijangka.\n\n"
-                    "Jika menerima e-mel mencurigakan, jangan klik pautan atau muat turun lampiran. "
-                    "Laporkan terus kepada Unit Keselamatan IT melalui butang Report Phishing."
+                    "Portal MySPD V2 dibangunkan bagi menyokong pengurusan maklumat, pemantauan aktiviti, "
+                    "dan penyampaian perkhidmatan dalaman Seksyen Penawanan Data (SPD), Bahagian Pemetaan "
+                    "Topografi Sabah.\n\n"
+                    "Melalui antaramuka yang dikemas kini, setiap kakitangan dapat menyemak status tugasan, "
+                    "rekod aktiviti seksyen, serta rujukan operasi secara berpusat."
                 ),
                 "keyPoints": [
-                    "Semak alamat e-mel penuh penghantar sebelum bertindak.",
-                    "Jangan masukkan kata laluan kerja pada halaman log masuk yang dibuka daripada pautan e-mel.",
-                    "Laporkan e-mel mencurigakan kepada Unit Keselamatan IT dengan segera.",
+                    "Portal MySPD V2 memusatkan pengurusan maklumat dan pemantauan aktiviti SPD.",
+                    "Membantu penyampaian perkhidmatan dalaman secara lebih cekap dan sistematik.",
                 ],
             },
             {
-                "id": "kdp104-m2",
+                "id": "spd01-m2",
                 "order": 2,
-                "title": "Modul 2: Pengendalian Data Peribadi (PDPA)",
-                "estMinutes": 3,
-                "content": (
-                    "Di bawah Akta Perlindungan Data Peribadi (PDPA), maklumat pelanggan dan kakitangan "
-                    "seperti nombor kad pengenalan, alamat rumah, dan maklumat akaun bank hanya boleh "
-                    "digunakan bagi tujuan rasmi yang dibenarkan.\n\n"
-                    "Dokumen sulit tidak boleh dihantar ke e-mel peribadi, aplikasi sembang tidak rasmi, "
-                    "atau disimpan dalam pemacu USB tanpa penyulitan (encryption)."
-                ),
-                "keyPoints": [
-                    "Gunakan hanya sistem dan storan awan rasmi organisasi untuk fail sulit.",
-                    "Elakkan penghantaran data pelanggan melalui e-mel peribadi atau USB tidak disulitkan.",
-                    "Hadkan akses fail hanya kepada kakitangan yang memerlukan atas urusan tugas.",
-                ],
-            },
-            {
-                "id": "kdp104-m3",
-                "order": 3,
-                "title": "Modul 3: Kata Laluan Kukuh & Pengesahan Dua Faktor (2FA)",
+                "title": "Modul 2: Tatacara Penggunaan & Pengemaskinian Rekod",
                 "estMinutes": 2,
                 "content": (
-                    "Kata laluan akaun kerja mestilah sekurang-kurangnya 12 aksara menggabungkan huruf besar, "
-                    "huruf kecil, nombor, dan simbol. Elakkan penggunaan semula kata laluan yang sama di laman web luar.\n\n"
-                    "Pengesahan Dua Faktor (2FA) menambah lapisan perlindungan kedua supaya akaun kekal "
-                    "selamat walaupun kata laluan bocor. Kunci skrin komputer setiap kali meninggalkan meja."
+                    "Peserta perlu memastikan setiap maklumat aktiviti dimasukkan mengikut format yang "
+                    "ditetapkan dalam Portal MySPD V2 dan disemak sebelum dihantar untuk pemantauan "
+                    "peringkat seksyen."
                 ),
                 "keyPoints": [
-                    "Gunakan kata laluan unik sekurang-kurangnya 12 aksara.",
-                    "Aktifkan Pengesahan Dua Faktor (2FA) pada semua sistem organisasi.",
-                    "Kunci skrin komputer (Win + L) apabila meninggalkan ruang kerja.",
+                    "Rekod aktiviti hendaklah dikemas kini mengikut tatacara rasmi MySPD V2.",
+                    "Semak ketepatan maklumat sebelum pengesahan akhir dibuat.",
                 ],
             },
         ],
         "quiz": [
             {
-                "id": "kdp104-q1",
-                "moduleTitle": "Modul 1: Mengesan E-mel Pancingan Data (Phishing)",
-                "prompt": "Apakah tindakan paling tepat apabila anda menerima e-mel mendesak yang meminta anda mengesahkan kata laluan melalui pautan?",
+                "id": "spd01-q1",
+                "moduleTitle": "Modul 1: Fungsi & Ciri Baharu Portal MySPD V2",
+                "prompt": "Apakah tujuan utama penggunaan Portal MySPD V2 di Seksyen Penawanan Data (SPD)?",
                 "options": [
-                    "Jangan klik pautan tersebut dan laporkan terus kepada Unit Keselamatan IT.",
-                    "Klik pautan untuk menyemak sama ada logo syarikat kelihatan asli.",
-                    "Balas e-mel tersebut untuk bertanya identiti penghantar.",
-                    "Majukan e-mel tersebut kepada semua rakan sekerja untuk berjaga-jaga.",
+                    "Melancarkan pengurusan maklumat, pemantauan aktiviti, dan penyampaian perkhidmatan dalaman SPD secara sistematik.",
+                    "Menggantikan sepenuhnya semua perisian pemetaan desktop di jabatan.",
+                    "Digunakan hanya untuk urusan cuti tahunan kakitangan.",
+                    "Menghantar laporan kewangan kepada agensi luar.",
                 ],
                 "correctIndex": 0,
-                "explanation": "E-mel pancingan data hendaklah dilaporkan terus kepada Unit Keselamatan IT tanpa mengklik pautan atau membalasnya.",
+                "explanation": "Portal MySPD V2 digunakan untuk pengurusan maklumat, pemantauan aktiviti, dan penyampaian perkhidmatan dalaman SPD.",
             },
             {
-                "id": "kdp104-q2",
-                "moduleTitle": "Modul 2: Pengendalian Data Peribadi (PDPA)",
-                "prompt": "Bagaimanakah cara yang dibenarkan untuk menyimpan dan berkongsi fail mengandungi data peribadi pelanggan?",
+                "id": "spd01-q2",
+                "moduleTitle": "Modul 2: Tatacara Penggunaan & Pengemaskinian Rekod",
+                "prompt": "Apakah amalan yang perlu dipatuhi sebelum menghantar rekod aktiviti dalam MySPD V2?",
                 "options": [
-                    "Simpan dalam storan rasmi organisasi dengan akses terhad kepada kakitangan berkaitan sahaja.",
-                    "Hantar ke e-mel peribadi supaya mudah disambung kerja di rumah.",
-                    "Simpan dalam pemacu USB peribadi tanpa penyulitan.",
-                    "Kongsi dalam kumpulan sembang peribadi bersama rakan sepasukan.",
+                    "Menyemak ketepatan maklumat mengikut format yang ditetapkan terlebih dahulu.",
+                    "Mengosongkan semua ruangan catatan untuk menjimatkan masa.",
+                    "Berkongsi kata laluan akaun bersama rakan sekerja lain.",
+                    "Menangguhkan pengemaskinian sehingga hujung tahun.",
                 ],
                 "correctIndex": 0,
-                "explanation": "Polisi PDPA mewajibkan data sulit disimpan hanya dalam sistem rasmi organisasi dengan kawalan akses yang betul.",
+                "explanation": "Maklumat aktiviti hendaklah disemak ketepatannya mengikut format rasmi MySPD V2.",
             },
             {
-                "id": "kdp104-q3",
-                "moduleTitle": "Modul 3: Kata Laluan Kukuh & Pengesahan Dua Faktor (2FA)",
-                "prompt": "Mengapakah Pengesahan Dua Faktor (2FA) penting untuk akaun rasmi kakitangan?",
+                "id": "spd01-q3",
+                "moduleTitle": "Modul 1: Fungsi & Ciri Baharu Portal MySPD V2",
+                "prompt": "Siapakah kumpulan sasaran bagi kursus Pengenalan Portal MySPD V2 ini?",
                 "options": [
-                    "Menambah lapisan keselamatan kedua walaupun kata laluan telah diketahui pihak lain.",
-                    "Membolehkan kakitangan menggunakan kata laluan pendek yang mudah diingat.",
-                    "Menggantikan keperluan mengunci skrin komputer semasa keluar rehat.",
-                    "Mempercepatkan muat turun fail daripada internet.",
+                    "Kakitangan Seksyen Penawanan Data, BPT Sabah.",
+                    "Pelajar latihan industri luar sahaja.",
+                    "Kontraktor pembinaan awam.",
+                    "Orang awam di luar jabatan.",
                 ],
                 "correctIndex": 0,
-                "explanation": "2FA melindungi akaun daripada akses tanpa kebenaran walaupun kata laluan utama bocor.",
-            },
-            {
-                "id": "kdp104-q4",
-                "moduleTitle": "Modul 3: Kata Laluan Kukuh & Pengesahan Dua Faktor (2FA)",
-                "prompt": "Apakah panjang minimum kata laluan kukuh yang disarankan dalam modul keselamatan ini?",
-                "options": [
-                    "Sekurang-kurangnya 12 aksara unik dengan gabungan huruf, nombor, dan simbol.",
-                    "Sekurang-kurangnya 6 aksara menggunakan tarikh lahir.",
-                    "8 aksara huruf kecil sahaja supaya mudah ditaip.",
-                    "Kata laluan yang sama seperti akaun media sosial peribadi.",
-                ],
-                "correctIndex": 0,
-                "explanation": "Kata laluan kerja hendaklah sekurang-kurangnya 12 aksara unik dan tidak digunakan semula di laman luar.",
+                "explanation": "Kursus ini disasarkan kepada 21 orang kakitangan Seksyen Penawanan Data, BPT Sabah.",
             },
         ],
     },
     {
-        "id": "kdp-202",
-        "code": "KDP-202",
-        "title": "Kepimpinan Penyeliaan & Maklum Balas Berkesan",
-        "category": "Kepimpinan",
+        "id": "spd-02",
+        "code": "SPD-02",
+        "title": "Pengenalan Portal WadahUkur SPD",
+        "category": "Generik",
         "format": "Bersemuka",
-        "date": "26 – 27 Jan 2027",
-        "time": "9:00 pagi – 5:00 petang",
-        "durationHours": 14,
-        "location": "Bilik Seminar Utama, Aras 5",
-        "trainer": "Dr. Kamarul Ariffin (Perunding Pembangunan Organisasi)",
-        "prerequisite": "Terbuka kepada Eksekutif Kanan, Ketua Unit dan Penyelia",
-        "seatsTotal": 16,
-        "seatsTaken": 14,
+        "date": "26.01.2026 (1 Hari)",
+        "time": "8:30 pagi – 4:30 petang",
+        "durationHours": 7,
+        "location": "Seksyen Penawanan Data, BPT Sabah",
+        "trainer": "Seksyen Penawanan Data (BPT Sabah)",
+        "prerequisite": "Kakitangan Seksyen Penawanan Data, BPT Sabah",
+        "seatsTotal": 21,
+        "seatsTaken": 0,
         "summary": (
-            "Bengkel praktikal bagi pengurus barisan hadapan untuk mengendalikan sesi bimbingan, "
-            "menetapkan sasaran kerja yang jelas, dan menangani konflik pasukan."
+            "Memperkenalkan Portal WadahUkur SPD sebagai platform rasmi perkongsian maklumat, rujukan teknikal, "
+            "dan penyelarasan aktiviti ukur di bawah SPD."
         ),
         "objectives": [
-            "Menjalankan perbualan semakan prestasi secara objektif dan membina.",
-            "Mengagihkan tugasan mengikut keupayaan pasukan sambil memantau kemajuan.",
-            "Menyelesaikan salah faham dalam pasukan sebelum menjejaskan operasi.",
+            "Mengenali peranan Portal WadahUkur SPD sebagai platform rasmi perkongsian maklumat dan rujukan teknikal.",
+            "Menyelaraskan aktiviti ukur di bawah Seksyen Penawanan Data melalui kemudahan portal.",
+            "Menggunakan bahan rujukan portal bagi menyokong kelancaran tugasan harian.",
         ],
         "materials": [],
+        "passScore": 70,
+        "quizPickCount": 3,
+        "modules": [
+            {
+                "id": "spd02-m1",
+                "order": 1,
+                "title": "Modul 1: Peranan Portal WadahUkur SPD",
+                "estMinutes": 2,
+                "content": (
+                    "Portal WadahUkur SPD berfungsi sebagai platform rasmi perkongsian maklumat, rujukan "
+                    "teknikal, dan penyelarasan aktiviti ukur di bawah Seksyen Penawanan Data, BPT Sabah.\n\n"
+                    "Warga SPD boleh mengakses nota latihan, garis panduan teknikal, dan modul pembelajaran "
+                    "kendiri terus melalui portal ini."
+                ),
+                "keyPoints": [
+                    "Platform rasmi perkongsian maklumat dan rujukan teknikal SPD.",
+                    "Menyokong penyelarasan aktiviti ukur dan kelancaran tugasan harian.",
+                ],
+            },
+        ],
+        "quiz": [
+            {
+                "id": "spd02-q1",
+                "moduleTitle": "Modul 1: Peranan Portal WadahUkur SPD",
+                "prompt": "Apakah fungsi utama Portal WadahUkur SPD?",
+                "options": [
+                    "Platform rasmi perkongsian maklumat, rujukan teknikal, dan penyelarasan aktiviti ukur di bawah SPD.",
+                    "Sistem pembayaran bil utiliti jabatan.",
+                    "Laman web media sosial luaran.",
+                    "Perisian suntingan video hiburan.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Portal WadahUkur SPD ialah platform rasmi perkongsian maklumat, rujukan teknikal, dan penyelarasan aktiviti ukur SPD.",
+            },
+            {
+                "id": "spd02-q2",
+                "moduleTitle": "Modul 1: Peranan Portal WadahUkur SPD",
+                "prompt": "Bagaimanakah Portal WadahUkur SPD membantu tugasan harian kakitangan?",
+                "options": [
+                    "Menyediakan akses pantas kepada nota latihan dan rujukan teknikal secara berpusat.",
+                    "Menghapuskan semua keperluan semakan kualiti data.",
+                    "Menggantikan peralatan ukur di lapangan.",
+                    "Menyimpan fail peribadi kakitangan tanpa kawalan.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Kemudahan rujukan teknikal dan bahan kursus dalam portal membantu kelancaran tugasan harian.",
+            },
+            {
+                "id": "spd02-q3",
+                "moduleTitle": "Modul 1: Peranan Portal WadahUkur SPD",
+                "prompt": "Di manakah cadangan tempat pelaksanaan kursus Pengenalan Portal WadahUkur SPD?",
+                "options": [
+                    "Seksyen Penawanan Data, BPT Sabah.",
+                    "Pejabat Daerah Luar Negeri.",
+                    "Pusat Konvensyen Swasta.",
+                    "Tapak Projek Luar.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Kursus dijalankan di Seksyen Penawanan Data, BPT Sabah untuk 21 orang peserta.",
+            },
+        ],
     },
     {
-        "id": "kdp-208",
-        "code": "KDP-208",
-        "title": "Penulisan Kertas Kerja & Pembentangan Pengurusan",
-        "category": "Komunikasi & Operasi",
-        "format": "Hibrid",
-        "date": "4 Feb 2027",
-        "time": "9:00 pagi – 4:00 petang",
-        "durationHours": 6,
-        "location": "Bilik Mesyuarat Meranti / Dalam Talian",
-        "trainer": "Pn. Farah Diyana (Komunikasi Korporat)",
-        "prerequisite": "Tiada prasyarat khusus",
+        "id": "spd-03",
+        "code": "SPD-03",
+        "title": "Pengenalan Portal Mysihat-JUPEM",
+        "category": "Generik",
+        "format": "Bersemuka",
+        "date": "27.02.2026 (1 Hari)",
+        "time": "8:30 pagi – 4:30 petang",
+        "durationHours": 7,
+        "location": "Seksyen Penawanan Data, BPT Sabah",
+        "trainer": "Seksyen Penawanan Data (BPT Sabah)",
+        "prerequisite": "Kakitangan Seksyen Penawanan Data, BPT Sabah",
+        "seatsTotal": 21,
+        "seatsTaken": 0,
+        "summary": (
+            "Memberi pendedahan kepada warga SPD mengenai fungsi dan tatacara penggunaan Portal Mysihat-JUPEM "
+            "bagi perekodan dan pemantauan kesihatan serta program kesejahteraan warga kerja."
+        ),
+        "objectives": [
+            "Memahami fungsi utama Portal Mysihat-JUPEM untuk warga kerja jabatan.",
+            "Merekod dan memantau maklumat kesihatan serta penyertaan program kesejahteraan.",
+            "Membudayakan gaya hidup sihat dalam kalangan warga Seksyen Penawanan Data.",
+        ],
+        "materials": [],
+        "passScore": 70,
+        "quizPickCount": 3,
+        "modules": [
+            {
+                "id": "spd03-m1",
+                "order": 1,
+                "title": "Modul 1: Perekodan & Pemantauan Kesihatan Mysihat-JUPEM",
+                "estMinutes": 2,
+                "content": (
+                    "Portal Mysihat-JUPEM disediakan untuk memudahkan kakitangan merekod tahap kesihatan, "
+                    "menyertai program kesejahteraan jabatan, dan memantau perkembangan gaya hidup sihat "
+                    "secara berkala."
+                ),
+                "keyPoints": [
+                    "Memudahkan perekodan dan pemantauan kesihatan warga SPD.",
+                    "Menggalakkan penyertaan aktif dalam program kesejahteraan jabatan.",
+                ],
+            },
+        ],
+        "quiz": [
+            {
+                "id": "spd03-q1",
+                "moduleTitle": "Modul 1: Perekodan & Pemantauan Kesihatan Mysihat-JUPEM",
+                "prompt": "Apakah tujuan utama Portal Mysihat-JUPEM diperkenalkan kepada warga SPD?",
+                "options": [
+                    "Memudahkan perekodan, pemantauan kesihatan, dan penyertaan program kesejahteraan warga kerja.",
+                    "Menguruskan permohonan permit penerbangan UAV.",
+                    "Menyimpan data topografi dan geodesi jabatan.",
+                    "Memproses tuntutan perjalanan luar stesen.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Portal Mysihat-JUPEM bertujuan memudahkan perekodan dan pemantauan kesihatan serta program kesejahteraan.",
+            },
+            {
+                "id": "spd03-q2",
+                "moduleTitle": "Modul 1: Perekodan & Pemantauan Kesihatan Mysihat-JUPEM",
+                "prompt": "Apakah budaya kerja yang ingin dipupuk melalui penggunaan Portal Mysihat-JUPEM?",
+                "options": [
+                    "Membudayakan gaya hidup sihat di jabatan.",
+                    "Mengurangkan waktu rehat kakitangan.",
+                    "Mengelakkan pemeriksaan kesihatan berkala.",
+                    "Menghadkan aktiviti sukan jabatan.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Portal ini menyokong pembudayaan gaya hidup sihat dalam kalangan warga kerja JUPEM.",
+            },
+            {
+                "id": "spd03-q3",
+                "moduleTitle": "Modul 1: Perekodan & Pemantauan Kesihatan Mysihat-JUPEM",
+                "prompt": "Berapakah bilangan peserta sasaran bagi kursus Pengenalan Portal Mysihat-JUPEM?",
+                "options": [
+                    "21 orang warga Seksyen Penawanan Data, BPT Sabah.",
+                    "5 orang ketua unit sahaja.",
+                    "100 orang peserta luar.",
+                    "Tiada had atau sasaran.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Seramai 21 orang warga Seksyen Penawanan Data, BPT Sabah disasarkan menyertai sesi ini.",
+            },
+        ],
+    },
+    {
+        "id": "spd-04",
+        "code": "SPD-04",
+        "title": "Kaedah Menggunakan ArcGIS Pro Tools: Pendigitan Data Topografi, Hydrography, Hypsography, Height & Registration Image TIFF/PDF",
+        "category": "Latihan",
+        "format": "Bersemuka",
+        "date": "23.02.2027 (1 Hari)",
+        "time": "8:30 pagi – 4:30 petang",
+        "durationHours": 7,
+        "location": "Seksyen Penawanan Data, BPT Sabah",
+        "trainer": "Seksyen Penawanan Data (BPT Sabah)",
+        "prerequisite": "Kakitangan pemprosesan data ArcGIS Pro, BPT Sabah",
+        "seatsTotal": 21,
+        "seatsTaken": 0,
+        "summary": (
+            "Memantapkan kemahiran penggunaan ArcGIS Pro Tools bagi kerja pendigitan data topografi, "
+            "pengekstrakan data hydrography, hypsography, height, serta registration imej TIFF/PDF."
+        ),
+        "objectives": [
+            "Menguasai alat pendigitan data topografi dalam ArcGIS Pro dengan tepat.",
+            "Melaksanakan pengekstrakan data hydrography, hypsography, dan height mengikut piawaian.",
+            "Menjalankan registration imej TIFF/PDF bagi mempercepatkan penyiapan produk kerja.",
+        ],
+        "materials": [],
+        "passScore": 70,
+        "quizPickCount": 3,
+        "modules": [
+            {
+                "id": "spd04-m1",
+                "order": 1,
+                "title": "Modul 1: Pendigitan Topografi & Pengekstrakan Lapisan Data",
+                "estMinutes": 3,
+                "content": (
+                    "Kerja pendigitan data topografi dalam ArcGIS Pro melibatkan pengekstrakan lapisan utama "
+                    "seperti Hydrography (unsur air), Hypsography (kontur/bentuk muka bumi), dan Height (ketinggian).\n\n"
+                    "Penggunaan alatan suntingan dan snapping yang betul memastikan geometri data bersih "
+                    "dan mempercepatkan proses penyiapan produk peta."
+                ),
+                "keyPoints": [
+                    "Gunakan alatan pendigitan ArcGIS Pro yang sesuai bagi Hydrography, Hypsography, dan Height.",
+                    "Pastikan topologi dan snapping disemak bagi mengelakkan ralat geometri.",
+                ],
+            },
+            {
+                "id": "spd04-m2",
+                "order": 2,
+                "title": "Modul 2: Registration Image TIFF / PDF dalam ArcGIS Pro",
+                "estMinutes": 2,
+                "content": (
+                    "Sebelum imej imbasan TIFF atau PDF boleh digunakan sebagai rujukan pendigitan, proses "
+                    "georeferencing / registration perlu dilakukan menggunakan titik kawalan yang tepat dan "
+                    "sistem koordinat yang betul."
+                ),
+                "keyPoints": [
+                    "Tetapkan sistem koordinat projek yang tepat sebelum proses registration.",
+                    "Semak nilai ralat RMS (Root Mean Square) agar imej sejajar dengan data rujukan.",
+                ],
+            },
+        ],
+        "quiz": [
+            {
+                "id": "spd04-q1",
+                "moduleTitle": "Modul 1: Pendigitan Topografi & Pengekstrakan Lapisan Data",
+                "prompt": "Apakah tiga kategori data utama yang diekstrak semasa kerja pendigitan topografi dalam kursus ini?",
+                "options": [
+                    "Hydrography, Hypsography, dan Height.",
+                    "Kewangan, Perolehan, dan Audit.",
+                    "Teks, Audio, dan Video.",
+                    "Emel, Slaid, dan Kalendar.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Kursus ini memfokuskan pengekstrakan data Hydrography, Hypsography, dan Height.",
+            },
+            {
+                "id": "spd04-q2",
+                "moduleTitle": "Modul 2: Registration Image TIFF / PDF dalam ArcGIS Pro",
+                "prompt": "Mengapakah proses registration imej TIFF/PDF penting sebelum kerja pendigitan dimulakan?",
+                "options": [
+                    "Untuk menjajarkan imej pada sistem koordinat sebenar supaya pendigitan tepat.",
+                    "Untuk mengecilkan saiz fail supaya boleh dihantar melalui SMS.",
+                    "Untuk menukar imej menjadi dokumen Word.",
+                    "Untuk memadamkan semua lapisan kontur.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Registration/georeferencing memastikan imej berada pada kedudukan koordinat yang tepat.",
+            },
+            {
+                "id": "spd04-q3",
+                "moduleTitle": "Modul 1: Pendigitan Topografi & Pengekstrakan Lapisan Data",
+                "prompt": "Apakah matlamat utama pemantapan kemahiran ArcGIS Pro Tools kepada semua kakitangan?",
+                "options": [
+                    "Agar produk kerja dapat disiapkan dengan lebih cepat dan tepat.",
+                    "Untuk mengurangkan bilangan komputer di seksyen.",
+                    "Untuk menggantikan keperluan data lapangan sepenuhnya.",
+                    "Untuk mengelakkan penggunaan pangkalan data jabatan.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Objektif kursus ialah memantapkan kemahiran ArcGIS Pro agar produk kerja lebih cepat disiapkan.",
+            },
+        ],
+    },
+    {
+        "id": "spd-05",
+        "code": "SPD-05",
+        "title": "Kaedah Menggunakan ArcGIS Pro Tools: Setting Connection ke Database Server Jabatan",
+        "category": "Latihan",
+        "format": "Bersemuka",
+        "date": "24.02.2027 (1 Hari)",
+        "time": "8:30 pagi – 4:30 petang",
+        "durationHours": 7,
+        "location": "Seksyen Penawanan Data, BPT Sabah",
+        "trainer": "Seksyen Penawanan Data (BPT Sabah)",
+        "prerequisite": "Pemproses dan penyemak data SPD, BPT Sabah",
+        "seatsTotal": 21,
+        "seatsTaken": 0,
+        "summary": (
+            "Memberi pendedahan kepada pemproses dan penyemak cara membuat setting connection ke dalam "
+            "Database Server Jabatan bagi mengakses data topo, geodesi, sempadan, dan data agensi luar."
+        ),
+        "objectives": [
+            "Menetapkan sambungan pangkalan data (Database Connection) yang sah dalam ArcGIS Pro.",
+            "Mengakses data topo, geodesi, data sempadan, dan data agensi luar daripada pelayan jabatan.",
+            "Menyemak ketepatan data yang dihasilkan dengan lebih berkesan.",
+        ],
+        "materials": [],
+        "passScore": 70,
+        "quizPickCount": 3,
+        "modules": [
+            {
+                "id": "spd05-m1",
+                "order": 1,
+                "title": "Modul 1: Tetapan Sambungan Database Server Jabatan",
+                "estMinutes": 3,
+                "content": (
+                    "Pemproses dan penyemak memerlukan akses terus ke Database Server Jabatan melalui ArcGIS Pro "
+                    "untuk membandingkan dan menyemak ketepatan data topo, data geodesi, data sempadan, serta "
+                    "data agensi luar.\n\n"
+                    "Pastikan alamat pelayan, nama pangkalan data, dan kelayakan akses yang diberikan oleh "
+                    "pentadbir sistem digunakan dengan betul serta tidak dikongsi kepada pihak tidak berkaitan."
+                ),
+                "keyPoints": [
+                    "Sambungan terus ke Database Server memudahkan semakan silang data topo, geodesi, dan sempadan.",
+                    "Gunakan kelayakan akses rasmi bagi menjaga keselamatan pangkalan data jabatan.",
+                ],
+            },
+        ],
+        "quiz": [
+            {
+                "id": "spd05-q1",
+                "moduleTitle": "Modul 1: Tetapan Sambungan Database Server Jabatan",
+                "prompt": "Apakah jenis data yang diakses daripada Database Server Jabatan dalam kursus ini?",
+                "options": [
+                    "Data topo, data geodesi, data sempadan, dan data agensi luar.",
+                    "Data gaji kakitangan dan rekod perubatan sahaja.",
+                    "Data trafik jalan raya luar negara.",
+                    "Fail gambar peribadi kakitangan.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Sambungan Database Server membolehkan akses kepada data topo, geodesi, sempadan, dan agensi luar.",
+            },
+            {
+                "id": "spd05-q2",
+                "moduleTitle": "Modul 1: Tetapan Sambungan Database Server Jabatan",
+                "prompt": "Siapakah yang paling memerlukan sambungan ke Database Server Jabatan ini?",
+                "options": [
+                    "Pemproses dan penyemak bagi menyemak ketepatan data yang dihasilkan.",
+                    "Pelawat luar yang datang berurusan di kaunter.",
+                    "Pihak pembekal makanan jabatan.",
+                    "Tiada kaitan dengan kerja pemprosesan data.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Pemproses dan penyemak memerlukan akses tersebut untuk menyemak ketepatan data yang dihasilkan.",
+            },
+            {
+                "id": "spd05-q3",
+                "moduleTitle": "Modul 1: Tetapan Sambungan Database Server Jabatan",
+                "prompt": "Apakah langkah keselamatan yang wajib dipatuhi semasa menetapkan Database Connection?",
+                "options": [
+                    "Menggunakan kelayakan akses rasmi dan tidak berkongsi kata laluan pelayan dengan pihak tidak berkaitan.",
+                    "Menulis kata laluan pelayan pada nota pelekat di ruang awam.",
+                    "Memuat naik fail sambungan (.sde) ke laman web awam.",
+                    "Menggunakan rangkaian Wi-Fi awam tanpa pengesahan.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Kelayakan sambungan pelayan pangkalan data jabatan adalah maklumat sensitif yang mesti dilindungi.",
+            },
+        ],
+    },
+    {
+        "id": "spd-06",
+        "code": "SPD-06",
+        "title": "Kaedah Membuat Mosaic daripada Foto Udara yang Telah Diimbas dalam Perisian ArcGIS Pro",
+        "category": "Latihan",
+        "format": "Bersemuka",
+        "date": "05.04.2027 (1 Hari)",
+        "time": "8:30 pagi – 4:30 petang",
+        "durationHours": 7,
+        "location": "Seksyen Penawanan Data, BPT Sabah",
+        "trainer": "Seksyen Penawanan Data (BPT Sabah)",
+        "prerequisite": "Pegawai pemprosesan imej udara, BPT Sabah",
         "seatsTotal": 25,
-        "seatsTaken": 11,
+        "seatsTaken": 0,
         "summary": (
-            "Susun cadangan projek dan laporan keputusan dengan struktur yang padat "
-            "supaya mudah dinilai oleh jawatankuasa pengurusan."
+            "Memberi pendedahan praktikal kepada pegawai mengenai kaedah membina dan menyelaras mosaic "
+            "daripada foto udara yang telah diimbas menggunakan perisian ArcGIS Pro."
         ),
         "objectives": [
-            "Menulis ringkasan eksekutif yang menekankan isu, pilihan, dan impak kos.",
-            "Menyediakan slaid pembentangan yang jelas tanpa teks berlebihan.",
-            "Menjawab soalan kritikal semasa sesi pembentangan dengan yakin.",
+            "Memahami konsep Mosaic Dataset dalam ArcGIS Pro.",
+            "Mengimport dan menggabungkan foto udara yang telah diimbas menjadi satu paparan berterusan.",
+            "Menyelaras warna dan sempadan imej (seamlines) bagi menghasilkan mosaic yang kemas.",
         ],
         "materials": [],
         "passScore": 70,
+        "quizPickCount": 3,
         "modules": [
             {
-                "id": "kdp208-m1",
+                "id": "spd06-m1",
                 "order": 1,
-                "title": "Modul 1: Struktur Ringkasan Eksekutif",
-                "estMinutes": 2,
+                "title": "Modul 1: Pembinaan Mosaic Dataset Foto Udara",
+                "estMinutes": 3,
                 "content": (
-                    "Kertas kerja pengurusan yang berkesan bermula dengan Ringkasan Eksekutif sepanjang setengah "
-                    "hingga satu muka surat. Nyatakan tujuan kertas kerja, masalah utama, cadangan tindakan, "
-                    "serta implikasi kos atau risiko secara terus terang pada perenggan pertama.\n\n"
-                    "Elakkan menyembunyikan cadangan keputusan di muka surat terakhir kerana pihak pengurusan "
-                    "memerlukan gambaran jelas sejak awal bacaan."
+                    "Foto udara yang telah diimbas terdiri daripada banyak kepingan bingkai berasingan. "
+                    "Dalam ArcGIS Pro, alat Mosaic Dataset digunakan untuk menggabungkan semua bingkai "
+                    "tersebut menjadi satu lapisan rujukan yang seragam dan pantas dipaparkan.\n\n"
+                    "Penyelarasan seamline dan imbangan warna membantu mengurangkan perbezaan tona antara "
+                    "satu foto dengan foto bersebelahan."
                 ),
                 "keyPoints": [
-                    "Mulakan kertas kerja dengan tujuan, isu teras, dan cadangan keputusan yang jelas.",
-                    "Sertakan anggaran kos, tempoh pelaksanaan, dan risiko utama dalam ringkasan eksekutif.",
-                ],
-            },
-            {
-                "id": "kdp208-m2",
-                "order": 2,
-                "title": "Modul 2: Reka Bentuk Slaid Pembentangan yang Padat",
-                "estMinutes": 2,
-                "content": (
-                    "Slaid pembentangan berfungsi sebagai sokongan visual, bukan skrip penuh untuk dibaca perkataan "
-                    "demi perkataan. Gunakan satu mesej utama bagi setiap slaid, hadkan kepada 3 hingga 5 poin "
-                    "ringkas, dan gunakan jadual atau carta hanya apabila perbandingan angka membantu keputusan."
-                ),
-                "keyPoints": [
-                    "Satu slaid mewakili satu mesej utama yang jelas.",
-                    "Elakkan perenggan panjang pada slaid; letakkan perincian teknikal dalam lampiran kertas kerja.",
+                    "Gunakan Mosaic Dataset untuk mengurus banyak kepingan foto udara imbasan.",
+                    "Lakukan penyelarasan seamline dan warna bagi hasil gabungan yang seragam.",
                 ],
             },
         ],
         "quiz": [
             {
-                "id": "kdp208-q1",
-                "moduleTitle": "Modul 1: Struktur Ringkasan Eksekutif",
-                "prompt": "Di bahagian manakah cadangan keputusan utama perlu dinyatakan dalam kertas kerja pengurusan?",
+                "id": "spd06-q1",
+                "moduleTitle": "Modul 1: Pembinaan Mosaic Dataset Foto Udara",
+                "prompt": "Apakah fungsi utama pembinaan mosaic daripada foto udara yang telah diimbas?",
                 "options": [
-                    "Pada bahagian awal dalam Ringkasan Eksekutif supaya mudah dinilai pihak pengurusan.",
-                    "Disembunyikan di bahagian lampiran terakhir sahaja.",
-                    "Tidak perlu dinyatakan dalam kertas kerja bertulis.",
-                    "Hanya disebut secara lisan selepas mesyuarat tamat.",
+                    "Menggabungkan kepingan foto udara berasingan menjadi satu lapisan imej yang seragam.",
+                    "Menghapuskan semua koordinat pada foto udara.",
+                    "Menukar foto udara menjadi carta pai.",
+                    "Mengira jumlah gaji kakitangan lapangan.",
                 ],
                 "correctIndex": 0,
-                "explanation": "Ringkasan Eksekutif yang baik meletakkan isu, pilihan, dan cadangan keputusan di bahagian awal.",
+                "explanation": "Mosaic menggabungkan kepingan foto udara imbasan menjadi satu paparan berterusan yang seragam.",
             },
             {
-                "id": "kdp208-q2",
-                "moduleTitle": "Modul 2: Reka Bentuk Slaid Pembentangan yang Padat",
-                "prompt": "Apakah amalan terbaik bagi kandungan teks pada setiap slaid pembentangan pengurusan?",
+                "id": "spd06-q2",
+                "moduleTitle": "Modul 1: Pembinaan Mosaic Dataset Foto Udara",
+                "prompt": "Perisian manakah yang digunakan dalam kursus pembuatan mosaic ini?",
                 "options": [
-                    "Fokus kepada satu mesej utama dengan 3 hingga 5 poin ringkas yang mudah dibaca.",
-                    "Salin keseluruhan kertas kerja 10 muka surat ke dalam slaid.",
-                    "Gunakan saiz fon yang sangat kecil supaya semua jadual muat dalam satu slaid.",
-                    "Gunakan animasi berlebihan pada setiap baris teks.",
+                    "ArcGIS Pro.",
+                    "Microsoft Paint.",
+                    "Notepad.",
+                    "VLC Media Player.",
                 ],
                 "correctIndex": 0,
-                "explanation": "Slaid berfungsi sebagai sokongan visual yang padat, bukan skrip penuh.",
+                "explanation": "Kursus ini menggunakan perisian ArcGIS Pro.",
             },
             {
-                "id": "kdp208-q3",
-                "moduleTitle": "Modul 1: Struktur Ringkasan Eksekutif",
-                "prompt": "Apakah maklumat penting yang wajar disertakan bersama cadangan tindakan dalam kertas kerja?",
+                "id": "spd06-q3",
+                "moduleTitle": "Modul 1: Pembinaan Mosaic Dataset Foto Udara",
+                "prompt": "Berapakah kapasiti sasaran peserta bagi kursus pembuatan mosaic foto udara ini?",
                 "options": [
-                    "Implikasi kos, tempoh pelaksanaan, dan risiko utama.",
-                    "Senarai penuh perbualan tidak rasmi pasukan.",
-                    "Hanya latar belakang sejarah tanpa anggaran kos.",
-                    "Maklumat peribadi semua kakitangan jabatan.",
+                    "25 orang.",
+                    "5 orang.",
+                    "10 orang.",
+                    "50 orang.",
                 ],
                 "correctIndex": 0,
-                "explanation": "Pihak pengurusan memerlukan impak kos, tempoh, dan risiko untuk membuat keputusan yang tepat.",
+                "explanation": "Seramai 25 orang peserta disasarkan mengikut perancangan kursus 2027.",
             },
         ],
     },
     {
-        "id": "kdp-305",
-        "code": "KDP-305",
-        "title": "Asas Automasi Aliran Kerja dengan Power Automate",
-        "category": "Teknikal & Digital",
-        "format": "Dalam Talian",
-        "date": "11 Feb 2027",
-        "time": "2:00 petang – 5:00 petang",
-        "durationHours": 3,
-        "location": "Microsoft Teams (Sesi Praktikal)",
-        "trainer": "En. Daniel Lim (Bahagian Teknologi Maklumat)",
-        "prerequisite": "Akaun Microsoft 365 organisasi yang aktif",
-        "seatsTotal": 30,
-        "seatsTaken": 28,
-        "summary": (
-            "Kurangkan kerja berulang seperti penghantaran peringatan kelulusan dan "
-            "pengarkiban borang menggunakan aliran kerja tanpa kod."
-        ),
-        "objectives": [
-            "Membina aliran kelulusan dokumen automatik daripada borang dalam talian.",
-            "Menghubungkan notifikasi e-mel dan Microsoft Teams dengan senarai tugasan.",
-            "Menguji dan menyemak log ralat aliran kerja dengan selamat.",
-        ],
-        "materials": [],
-    },
-    {
-        "id": "kdp-312",
-        "code": "KDP-312",
-        "title": "Pengurusan Risiko Projek & Perolehan Dalaman",
-        "category": "Pematuhan & Keselamatan",
+        "id": "spd-07",
+        "code": "SPD-07",
+        "title": "Kaedah Menggunakan ArcGIS Pro Tools bagi Kerja Semakan Kualiti Data LiDAR dan Foto Udara",
+        "category": "Latihan",
         "format": "Bersemuka",
-        "date": "18 Feb 2027",
-        "time": "9:00 pagi – 4:30 petang",
+        "date": "25.02.2027 (1 Hari)",
+        "time": "8:30 pagi – 4:30 petang",
         "durationHours": 7,
-        "location": "Dewan Latihan Angsana, Aras 2",
-        "trainer": "En. Azman Shah (Audit & Perolehan)",
-        "prerequisite": "Kakitangan yang terlibat dengan sebut harga atau projek jabatan",
-        "seatsTotal": 20,
-        "seatsTaken": 20,
+        "location": "Seksyen Penawanan Data, BPT Sabah",
+        "trainer": "Seksyen Penawanan Data (BPT Sabah)",
+        "prerequisite": "Kakitangan semakan kualiti data SPD, BPT Sabah",
+        "seatsTotal": 21,
+        "seatsTaken": 0,
         "summary": (
-            "Fahami tatacara perolehan dalaman, kawalan konflik kepentingan, dan pemetaan "
-            "risiko bagi mengelakkan kelewatan serta teguran audit."
+            "Memberi latihan kepada semua kakitangan mengenai tatacara kerja semakan kualiti (QC) "
+            "data LiDAR dan foto udara menggunakan alatan analisis dalam ArcGIS Pro."
         ),
         "objectives": [
-            "Menyediakan spesifikasi sebut harga yang telus dan mematuhi polisi kewangan.",
-            "Mengenal pasti risiko utama jadual dan vendor pada peringkat awal projek.",
-            "Mendokumentasikan rekod keputusan perolehan untuk semakan audit.",
+            "Mengenal pasti kriteria kualiti data LiDAR (ketumpatan titik, klasifikasi, dan liputan).",
+            "Menyemak kualiti foto udara termasuk resolusi, ketajaman, dan penjajaran georeferencing.",
+            "Merekodkan penemuan semakan kualiti untuk tindakan pembetulan.",
         ],
         "materials": [],
+        "passScore": 70,
+        "quizPickCount": 3,
+        "modules": [
+            {
+                "id": "spd07-m1",
+                "order": 1,
+                "title": "Modul 1: Semakan Kualiti Data LiDAR & Foto Udara",
+                "estMinutes": 3,
+                "content": (
+                    "Semakan kualiti (QC) data LiDAR dalam ArcGIS Pro merangkumi pemeriksaan LAS Dataset "
+                    "seperti jurang liputan (data gaps), ketumpatan titik (point density), dan ketepatan "
+                    "klasifikasi tanah serta bangunan.\n\n"
+                    "Bagi foto udara pula, penyemak perlu memastikan tiada litupan awan berlebihan, kabur "
+                    "pergerakan, atau ralat penjajaran sebelum data disahkan untuk kegunaan pemetaan."
+                ),
+                "keyPoints": [
+                    "Semak LAS Dataset bagi jurang liputan, ketumpatan titik, dan klasifikasi LiDAR.",
+                    "Pastikan foto udara bebas daripada kabur, awan tebal, dan ralat penjajaran.",
+                ],
+            },
+        ],
+        "quiz": [
+            {
+                "id": "spd07-q1",
+                "moduleTitle": "Modul 1: Semakan Kualiti Data LiDAR & Foto Udara",
+                "prompt": "Apakah antara aspek yang disemak semasa pemeriksaan kualiti data LiDAR dalam ArcGIS Pro?",
+                "options": [
+                    "Jurang liputan (data gaps), ketumpatan titik, dan ketepatan klasifikasi.",
+                    "Warna kulit buku manual pengguna.",
+                    "Bilangan klik tetikus oleh kakitangan.",
+                    "Saiz skrin monitor pejabat.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Semakan kualiti LiDAR memeriksa jurang liputan, ketumpatan titik, dan ketepatan klasifikasi.",
+            },
+            {
+                "id": "spd07-q2",
+                "moduleTitle": "Modul 1: Semakan Kualiti Data LiDAR & Foto Udara",
+                "prompt": "Apakah kecacatan yang perlu dikenal pasti semasa semakan kualiti foto udara?",
+                "options": [
+                    "Kabur pergerakan, litupan awan berlebihan, dan ralat penjajaran.",
+                    "Jenis fon dalam borang kehadiran.",
+                    "Kelajuan pencetak pejabat.",
+                    "Jenama kamera telefon peribadi.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Foto udara mesti disemak agar bebas daripada kabur, litupan awan berlebihan, dan ralat penjajaran.",
+            },
+            {
+                "id": "spd07-q3",
+                "moduleTitle": "Modul 1: Semakan Kualiti Data LiDAR & Foto Udara",
+                "prompt": "Mengapakah kerja semakan kualiti (QC) LiDAR dan foto udara wajib dijalankan sebelum pemprosesan lanjut?",
+                "options": [
+                    "Memastikan data memenuhi piawaian ketepatan sebelum digunakan untuk penghasilan peta.",
+                    "Untuk melambatkan jadual projek jabatan.",
+                    "Supaya fail dapat dipadam selepas dibuka.",
+                    "Kerana ia hanya aktiviti pilihan tanpa kesan kepada produk akhir.",
+                ],
+                "correctIndex": 0,
+                "explanation": "QC menjamin data asas tepat sebelum kerja pendigitan atau pemetaan dijalankan.",
+            },
+        ],
+    },
+    {
+        "id": "spd-08",
+        "code": "SPD-08",
+        "title": "Tatacara Operasi Standard (SOP) Penggambaran Udara Menggunakan UAV: Permohonan Permit, Misi & Pemprosesan Data",
+        "category": "Fungsian",
+        "format": "Bersemuka",
+        "date": "Anggaran Masa 3 Hari",
+        "time": "8:30 pagi – 4:30 petang",
+        "durationHours": 21,
+        "location": "Seksyen Penawanan Data, BPT Sabah",
+        "trainer": "Seksyen Penawanan Data (BPT Sabah)",
+        "prerequisite": "Kakitangan operasi UAV Seksyen Penawanan Data, BPT Sabah",
+        "seatsTotal": 21,
+        "seatsTaken": 0,
+        "summary": (
+            "Latihan menyeluruh 3 hari mengenai Tatacara Operasi Standard (SOP) penggambaran udara "
+            "menggunakan Unmanned Aerial Vehicle (UAV), merangkumi permohonan permit, misi penerbangan, dan pemprosesan data."
+        ),
+        "objectives": [
+            "Mematuhi prosedur permohonan permit penerbangan UAV mengikut peraturan pihak berkuasa.",
+            "Merancang dan melaksanakan misi penggambaran udara UAV dengan selamat.",
+            "Memproses data imej UAV sehingga menghasilkan output pemetaan yang tepat.",
+        ],
+        "materials": [],
+        "passScore": 70,
+        "quizPickCount": 3,
+        "modules": [
+            {
+                "id": "spd08-m1",
+                "order": 1,
+                "title": "Modul 1: Permohonan Permit & Persediaan Misi UAV",
+                "estMinutes": 3,
+                "content": (
+                    "Sebelum sebarang misi penggambaran udara menggunakan Unmanned Aerial Vehicle (UAV) "
+                    "dijalankan, permohonan permit dan kelulusan ruang udara daripada pihak berkuasa berkaitan "
+                    "(seperti CAAM dan agensi keselamatan) wajib diperoleh terlebih dahulu.\n\n"
+                    "Semak juga pelan penerbangan, zon larangan terbang (No-Fly Zone), keadaan cuaca, serta "
+                    "keselamatan peralatan bateri dan sensor."
+                ),
+                "keyPoints": [
+                    "Permohonan permit penerbangan UAV wajib diluluskan sebelum misi dijalankan.",
+                    "Periksa zon larangan terbang, cuaca, dan senarai semak keselamatan peralatan.",
+                ],
+            },
+            {
+                "id": "spd08-m2",
+                "order": 2,
+                "title": "Modul 2: Pelaksanaan Misi & Pemprosesan Data UAV",
+                "estMinutes": 3,
+                "content": (
+                    "Semasa misi penggambaran udara, pastikan pertindihan imej (overlap dan sidelap) mencukupi "
+                    "serta titik kawalan bumi (GCP) direkodkan bagi ketepatan pemprosesan fotogrametri.\n\n"
+                    "Selepas misi selesai, data imej disemak dan diproses untuk menghasilkan ortofoto atau "
+                    "model permukaan digital mengikut SOP jabatan."
+                ),
+                "keyPoints": [
+                    "Pastikan pertindihan imej (overlap/sidelap) dan GCP mencukupi semasa misi.",
+                    "Proses data imej UAV mengikut SOP bagi menghasilkan output pemetaan yang tepat.",
+                ],
+            },
+        ],
+        "quiz": [
+            {
+                "id": "spd08-q1",
+                "moduleTitle": "Modul 1: Permohonan Permit & Persediaan Misi UAV",
+                "prompt": "Apakah perkara wajib yang perlu diperoleh sebelum melaksanakan misi penggambaran udara UAV?",
+                "options": [
+                    "Permohonan permit dan kelulusan ruang udara daripada pihak berkuasa berkaitan.",
+                    "Sekadar makluman lisan tanpa sebarang dokumen.",
+                    "Kelulusan selepas penerbangan selesai dijalankan.",
+                    "Tiada permit diperlukan untuk semua kawasan.",
+                ],
+                "correctIndex": 0,
+                "explanation": "SOP mewajibkan permohonan permit dan kelulusan ruang udara diperoleh sebelum misi UAV.",
+            },
+            {
+                "id": "spd08-q2",
+                "moduleTitle": "Modul 2: Pelaksanaan Misi & Pemprosesan Data UAV",
+                "prompt": "Mengapakah pertindihan imej (overlap) dan titik kawalan bumi (GCP) penting semasa misi UAV?",
+                "options": [
+                    "Untuk menjamin ketepatan pemprosesan fotogrametri bagi menghasilkan ortofoto dan model permukaan.",
+                    "Untuk menghabiskan kuasa bateri UAV dengan cepat.",
+                    "Untuk mengelakkan penyimpanan data imej.",
+                    "Untuk mengurangkan resolusi kamera.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Overlap yang mencukupi dan GCP memastikan ketepatan output pemetaan UAV.",
+            },
+            {
+                "id": "spd08-q3",
+                "moduleTitle": "Modul 1: Permohonan Permit & Persediaan Misi UAV",
+                "prompt": "Berapakah anggaran tempoh pelaksanaan kursus SOP Penggambaran Udara UAV ini?",
+                "options": [
+                    "Anggaran masa 3 hari (21 jam latihan).",
+                    "1 jam sahaja.",
+                    "Setengah hari.",
+                    "14 hari berturut-turut.",
+                ],
+                "correctIndex": 0,
+                "explanation": "Mengikut jadual perancangan, kursus UAV ini dianggarkan selama 3 hari.",
+            },
+        ],
     },
 ]
 
@@ -454,12 +771,29 @@ def sanitize_filename(name: str) -> str:
 
 def default_data_payload() -> dict[str, Any]:
     return {
+        "catalogVersion": CATALOG_VERSION,
         "courses": json.loads(json.dumps(DEFAULT_COURSES)),
         "registrations": [],
         "learningProgress": {},
         "certificates": [],
         "updatedAt": datetime.now(timezone.utc).isoformat(),
     }
+
+
+def ensure_catalog_migration(data: dict[str, Any]) -> bool:
+    """Kemas kini senarai kursus sekali sahaja kepada katalog rasmi Perancangan 2027 jika masih versi lama."""
+    changed = False
+    if data.get("catalogVersion") != CATALOG_VERSION:
+        data["catalogVersion"] = CATALOG_VERSION
+        data["courses"] = json.loads(json.dumps(DEFAULT_COURSES))
+        changed = True
+    if "learningProgress" not in data:
+        data["learningProgress"] = {}
+        changed = True
+    if "certificates" not in data:
+        data["certificates"] = []
+        changed = True
+    return changed
 
 
 class LocalStorageBackend:
@@ -482,25 +816,10 @@ class LocalStorageBackend:
             self._backfill_default_modules()
 
     def _backfill_default_modules(self) -> None:
-        """Pastikan kursus lalai sedia ada menerima modul bacaan & kuiz jika belum wujud."""
+        """Pastikan katalog & struktur data dikemas kini kepada versi semasa."""
         with self._lock:
             data = self._read_json_unlocked()
-            defaults_by_id = {c["id"]: c for c in DEFAULT_COURSES}
-            changed = False
-            for course in data.get("courses", []):
-                seed = defaults_by_id.get(course.get("id"))
-                if seed and seed.get("modules") and not course.get("modules"):
-                    course["modules"] = json.loads(json.dumps(seed["modules"]))
-                    course["quiz"] = json.loads(json.dumps(seed.get("quiz", [])))
-                    course["passScore"] = seed.get("passScore", 70)
-                    changed = True
-            if "learningProgress" not in data:
-                data["learningProgress"] = {}
-                changed = True
-            if "certificates" not in data:
-                data["certificates"] = []
-                changed = True
-            if changed:
+            if ensure_catalog_migration(data):
                 self._write_json_unlocked(data)
 
     def status_info(self) -> dict[str, Any]:
@@ -615,6 +934,10 @@ class GoogleDriveStorageBackend:
         self._data_file_id: Optional[str] = self._find_data_file_id()
         if not self._data_file_id:
             self._write_json_unlocked(default_data_payload())
+        else:
+            existing = self._read_json_unlocked()
+            if ensure_catalog_migration(existing):
+                self._write_json_unlocked(existing)
 
     def status_info(self) -> dict[str, Any]:
         return {

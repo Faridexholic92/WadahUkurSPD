@@ -293,6 +293,9 @@ def validate_course_payload(
     if len(title) < 4:
         return None, "Tajuk kursus terlalu pendek."
     if category not in {
+        "Generik",
+        "Latihan",
+        "Fungsian",
         "Teknikal & Digital",
         "Kepimpinan",
         "Pematuhan & Keselamatan",
