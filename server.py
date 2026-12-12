@@ -505,7 +505,12 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             if not file_path.exists():
                 self._send_json(404, {"error": "Fail tidak dijumpai."})
                 return
-            self._send_bytes(200, file_path.read_bytes(), mime)
+            self._send_bytes(
+                200,
+                file_path.read_bytes(),
+                mime,
+                extra_headers={"Cache-Control": "no-cache, must-revalidate"},
+            )
             return
 
         if path == "/health":
