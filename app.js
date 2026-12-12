@@ -2758,90 +2758,53 @@ function animateCourseCards() {
   if (!cards.length) return;
   window.gsap.fromTo(
     cards,
-    { y: 24, opacity: 0, rotateX: 5 },
+    { y: 18, opacity: 0 },
     {
       y: 0,
       opacity: 1,
-      rotateX: 0,
-      duration: 0.55,
-      stagger: 0.08,
-      ease: "power3.out",
+      duration: 0.45,
+      stagger: 0.06,
+      ease: "power2.out",
       clearProps: "transform"
     }
   );
 }
 
 function initAntigravityMotion() {
+  // Active link indicator in sidebar nav
+  document.querySelectorAll(".sidebar-nav .nav-link").forEach((link) => {
+    link.addEventListener("click", () => {
+      document.querySelectorAll(".sidebar-nav .nav-link").forEach((el) => el.classList.remove("is-current"));
+      link.classList.add("is-current");
+    });
+  });
+
   if (isReducedMotion() || typeof window.gsap === "undefined") return;
   const gsap = window.gsap;
   if (typeof window.ScrollTrigger !== "undefined") {
     gsap.registerPlugin(window.ScrollTrigger);
   }
 
-  // Hero entrance choreography
   gsap.fromTo(
-    ".hero-copy > *",
-    { y: 22, opacity: 0 },
-    { y: 0, opacity: 1, duration: 0.65, stagger: 0.09, ease: "power3.out", clearProps: "transform" }
+    ".bento-main-card, .bento-side-card",
+    { y: 20, opacity: 0 },
+    { y: 0, opacity: 1, duration: 0.55, stagger: 0.1, ease: "power2.out", clearProps: "transform" }
   );
 
-  gsap.fromTo(
-    ".hero-panel",
-    { y: 32, opacity: 0, rotateY: -4 },
-    { y: 0, opacity: 1, rotateY: 0, duration: 0.8, delay: 0.15, ease: "power3.out", clearProps: "transform" }
-  );
-
-  // Parallax ambient orbs on scroll
   if (typeof window.ScrollTrigger !== "undefined") {
-    gsap.to(".orb-emerald", {
-      yPercent: 28,
-      ease: "none",
-      scrollTrigger: { trigger: "body", start: "top top", end: "bottom bottom", scrub: 1.2 }
-    });
-    gsap.to(".orb-cyan", {
-      yPercent: -24,
-      ease: "none",
-      scrollTrigger: { trigger: "body", start: "top top", end: "bottom bottom", scrub: 1.4 }
-    });
-    gsap.to(".orb-indigo", {
-      yPercent: -32,
-      ease: "none",
-      scrollTrigger: { trigger: "body", start: "top top", end: "bottom bottom", scrub: 1.6 }
-    });
-
     gsap.fromTo(
       ".process-step",
-      { y: 28, opacity: 0 },
+      { y: 16, opacity: 0 },
       {
         y: 0,
         opacity: 1,
-        duration: 0.6,
-        stagger: 0.1,
+        duration: 0.45,
+        stagger: 0.08,
         ease: "power2.out",
         clearProps: "transform",
-        scrollTrigger: { trigger: ".process-steps", start: "top 86%", once: true }
+        scrollTrigger: { trigger: ".process-steps", start: "top 88%", once: true }
       }
     );
-  }
-
-  // Subtle 3D tilt on Hero floating panel for desktop fine pointer
-  const heroPanel = document.querySelector(".hero-panel");
-  const canHover = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
-  if (heroPanel && canHover) {
-    heroPanel.addEventListener("mousemove", (e) => {
-      const rect = heroPanel.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width - 0.5;
-      const y = (e.clientY - rect.top) / rect.height - 0.5;
-      gsap.to(heroPanel, {
-        rotateY: x * 6,
-        rotateX: -y * 6,
-        duration: 0.35,
-        ease: "power2.out"
-      });
-    });
-    heroPanel.addEventListener("mouseleave", () => {
-      gsap.to(heroPanel, { rotateY: 0, rotateX: 0, duration: 0.5, ease: "power3.out" });
-    });
   }
 }
 
