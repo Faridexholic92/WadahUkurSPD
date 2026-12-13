@@ -3,7 +3,230 @@
 /* ==========================================================================
    Portal Interaktif Akademi Dalaman — Client Application
    ========================================================================== */
+const I18N = {
+  ms: {
+    "nav.section": "Ruang Belajar",
+    "nav.overview": "Ringkasan Portal",
+    "nav.inProgress": "Sedang Diikuti",
+    "nav.catalog": "Katalog Kursus 2027",
+    "nav.process": "Aliran & Polisi",
+    "nav.faq": "Soalan Lazim",
+    "nav.myRegs": "Pendaftaran Saya",
+    "nav.adminPanel": "Panel Admin",
+    "nav.staffView": "Paparan Kakitangan",
+    "nav.loginPortal": "Log Masuk Portal",
+    "nav.login": "Log Masuk",
+    "nav.logout": "Log Keluar",
+    "topbar.subtitle": "Portal Latihan & Bahan Kursus Dalaman",
+    "topbar.verifyCert": "Semak Sijil",
+    "hero.eyebrow": "Perancangan Latihan 2027 · BPT Sabah",
+    "hero.heading": "Pusat Latihan & Bahan Kursus Dalaman Seksyen Penawanan Data.",
+    "hero.lead": "Ikuti modul pembacaan berjejak untuk MySPD V2, WadahUkur, ArcGIS Pro, LiDAR, dan SOP UAV — lengkapkan bacaan wajib, lulus kuiz rawak, dan jana sijil digital rasmi anda.",
+    "hero.ctaPrimary": "Mula Teroka 8 Kursus",
+    "hero.ctaSecondary": "Kemajuan Saya",
+    "hero.pillar1Title": "Bacaan Wajib",
+    "hero.pillar1Desc": "Pemasa 60 saat setiap modul nota",
+    "hero.pillar2Title": "Kuiz & Sijil QR",
+    "hero.pillar2Desc": "Soalan rawak & sijil terus dicetak",
+    "hero.pillar3Title": "Storan Awan",
+    "hero.upcomingTitle": "Jadual Terdekat",
+    "hero.adminPrompt": "Pentadbir latihan?",
+    "hero.openAdmin": "Buka Panel Admin",
+    "learning.eyebrow": "Kemajuan Peribadi",
+    "learning.heading": "Kursus Sedang Diikuti & Sijil Saya",
+    "learning.statInProgress": "Sedang Diikuti",
+    "learning.statCompleted": "Tamat & Lulus",
+    "learning.statCertificates": "Sijil",
+    "learning.statHours": "Sasaran Tahunan",
+    "catalog.eyebrow": "Katalog Rasmi 2027",
+    "catalog.heading": "Senarai Kursus & Latihan Seksyen Penawanan Data",
+    "catalog.note": "Klik Mula Belajar untuk membaca modul & menjawab kuiz, atau Nota & Butiran untuk memuat turun bahan.",
+    "catalog.searchPlaceholder": "Cari tajuk kursus, kod (cth: SPD-04, ArcGIS, UAV)...",
+    "catalog.formatLabel": "Format:",
+    "catalog.formatAll": "Semua Format",
+    "catalog.formatInPerson": "Bersemuka",
+    "catalog.formatOnline": "Dalam Talian",
+    "catalog.formatHybrid": "Hibrid",
+    "catalog.catAll": "Semua Bidang",
+    "catalog.catGeneric": "Generik",
+    "catalog.catTraining": "Latihan (ArcGIS Pro & LiDAR)",
+    "catalog.catFunctional": "Fungsian (UAV)",
+    "catalog.resetFilters": "Set semula penapis",
+    "catalog.emptyTitle": "Tiada kursus yang sepadan dengan carian anda",
+    "catalog.emptyDesc": "Cuba kata kunci lain atau set semula pilihan kategori dan format untuk melihat semua 8 sesi.",
+    "catalog.emptyBtn": "Papar Semua Kursus",
+    "process.eyebrow": "Aliran Latihan",
+    "process.heading": "3 Langkah Selesai & Bersijil",
+    "process.step1Title": "Log Masuk & Baca Modul",
+    "process.step1Desc": "Log masuk dengan ID Kakitangan rasmi anda, baca setiap modul sekurang-kurangnya 60 saat hingga mencapai 100%.",
+    "process.step2Title": "Lulus Kuiz Penilaian Rawak",
+    "process.step2Desc": "Jawab soalan daripada bank soalan yang dirawak khas. Jika belum lulus, anda boleh mengulang dengan susunan baharu.",
+    "process.step3Title": "Jana Sijil & Rekod Jam",
+    "process.step3Desc": "Sijil penyertaan digital berkod QR dijana secara automatik dan jam latihan dikira ke sasaran tahunan anda.",
+    "faq.eyebrow": "Rujukan Pantas",
+    "faq.heading": "Soalan Lazim",
+    "faq.q1": "Mengapa butang seterusnya tidak terus muncul semasa membaca nota?",
+    "faq.a1": "Setiap modul nota mempunyai pemasa bacaan wajib 60 saat bagi memastikan kandungan benar-benar dibaca sebelum menandakan modul selesai.",
+    "faq.q2": "Di manakah nota PDF/slaid kursus boleh dimuat turun?",
+    "faq.a2": "Klik Nota & Butiran pada mana-mana kad kursus untuk memuat turun fail atau membuka pautan yang dimuat naik oleh Admin.",
+    "faq.q3": "Bagaimana jika gagal kuiz penilaian?",
+    "faq.a3": "Anda boleh terus klik Ulang Jawab Kuiz. Sistem akan menjana set dan susunan pilihan jawapan baharu secara rawak sehingga anda lulus.",
+    "faq.q4": "Di manakah rekod kursus dan sijil disimpan?",
+    "faq.a4": "Semua rekod kursus, kemajuan bacaan, kuiz, dan sijil disegerakkan terus ke storan Google Drive rasmi portal.",
+    "footer.sub": "Bahagian Pemetaan Topografi Sabah (BPTSBH) · Portal Latihan & Bahan Kursus Dalaman",
+    "footer.verifyCert": "Semak & Sah Sijil",
+    "footer.disclaimer": "Penafian & Privasi",
+    "footer.cookies": "Tetapan Kuki",
+    "footer.bottom": "Portal Latihan & Bahan Kursus Dalaman · Seksyen Penawanan Data",
+    "login.eyebrow": "Akses Portal",
+    "login.title": "Log Masuk",
+    "login.tabStaff": "Kakitangan",
+    "login.tabAdmin": "Admin Latihan",
+    "login.staffNotice": "Hanya kakitangan yang telah didaftarkan oleh Admin Latihan dalam senarai rasmi SPD boleh log masuk.",
+    "login.staffIdLabel": "ID Kakitangan *",
+    "login.staffIdPlaceholder": "Contoh: SPD-001 atau EMP-2048",
+    "login.staffPinLabel": "PIN / Kata Laluan (Jika ditetapkan Admin)",
+    "login.staffPinPlaceholder": "Biarkan kosong jika tiada PIN",
+    "login.staffSubmit": "Masuk sebagai Kakitangan",
+    "login.adminUserLabel": "Nama Pengguna Admin *",
+    "login.adminPassLabel": "Kata Laluan *",
+    "login.adminPassPlaceholder": "Masukkan kata laluan",
+    "login.adminSubmit": "Masuk ke Panel Admin",
+    "common.cancel": "Batal",
+    "admin.eyebrow": "Ruang Kerja Pentadbir",
+    "admin.heading": "Panel Admin — Kursus, Nota & Peserta",
+    "admin.subtitle": "Jana modul bacaan & bank kuiz daripada fail PDF/DOCX, urus bahan kursus, dan eksport laporan KPI latihan.",
+    "admin.generateBtn": "+ Jana Kursus daripada Nota",
+    "admin.newCourseBtn": "+ Tambah Kursus",
+    "admin.tabCourses": "Urus Kursus & Bahan",
+    "admin.tabParticipants": "Senarai Peserta",
+    "admin.tabProgress": "Kemajuan & Sijil",
+    "admin.tabStaff": "Senarai Kakitangan",
+    "admin.tabStorage": "Storan Google Drive",
+    "cookie.title": "Notis Kuki & Penafian Portal",
+    "cookie.text": "Portal ini menggunakan kuki sesi wajib (akademi_session) untuk log masuk, pemasa bacaan 60 saat, dan sijil anda.",
+    "cookie.readMore": "Baca Penafian & Privasi",
+    "cookie.essential": "Kuki Wajib Sahaja",
+    "cookie.accept": "Terima & Teruskan"
+  },
+  en: {
+    "nav.section": "Learning Space",
+    "nav.overview": "Portal Overview",
+    "nav.inProgress": "In Progress",
+    "nav.catalog": "2027 Course Catalog",
+    "nav.process": "Process & Policy",
+    "nav.faq": "FAQ",
+    "nav.myRegs": "My Registrations",
+    "nav.adminPanel": "Admin Panel",
+    "nav.staffView": "Staff View",
+    "nav.loginPortal": "Portal Sign In",
+    "nav.login": "Sign In",
+    "nav.logout": "Sign Out",
+    "topbar.subtitle": "Internal Training & Course Materials Portal",
+    "topbar.verifyCert": "Verify Cert",
+    "hero.eyebrow": "2027 Training Plan · BPT Sabah",
+    "hero.heading": "Data Capture Section Internal Training & Course Materials Hub.",
+    "hero.lead": "Follow tracked reading modules for MySPD V2, WadahUkur, ArcGIS Pro, LiDAR, and UAV SOPs — complete mandatory reading, pass randomized quizzes, and generate your official digital certificate.",
+    "hero.ctaPrimary": "Explore 8 Courses",
+    "hero.ctaSecondary": "My Progress",
+    "hero.pillar1Title": "Mandatory Reading",
+    "hero.pillar1Desc": "60-second timer per note module",
+    "hero.pillar2Title": "Quiz & QR Cert",
+    "hero.pillar2Desc": "Randomized questions & instant print",
+    "hero.pillar3Title": "Cloud Storage",
+    "hero.upcomingTitle": "Upcoming Schedule",
+    "hero.adminPrompt": "Training admin?",
+    "hero.openAdmin": "Open Admin Panel",
+    "learning.eyebrow": "Personal Progress",
+    "learning.heading": "My Active Courses & Certificates",
+    "learning.statInProgress": "In Progress",
+    "learning.statCompleted": "Completed & Passed",
+    "learning.statCertificates": "Certificates",
+    "learning.statHours": "Annual Target",
+    "catalog.eyebrow": "Official 2027 Catalog",
+    "catalog.heading": "Data Capture Section Courses & Training List",
+    "catalog.note": "Click Start Learning to read modules & take the quiz, or Notes & Details to download materials.",
+    "catalog.searchPlaceholder": "Search course title, code (e.g. SPD-04, ArcGIS, UAV)...",
+    "catalog.formatLabel": "Format:",
+    "catalog.formatAll": "All Formats",
+    "catalog.formatInPerson": "In-Person",
+    "catalog.formatOnline": "Online",
+    "catalog.formatHybrid": "Hybrid",
+    "catalog.catAll": "All Fields",
+    "catalog.catGeneric": "Generic",
+    "catalog.catTraining": "Training (ArcGIS Pro & LiDAR)",
+    "catalog.catFunctional": "Functional (UAV)",
+    "catalog.resetFilters": "Reset filters",
+    "catalog.emptyTitle": "No courses match your search",
+    "catalog.emptyDesc": "Try another keyword or reset the category and format filters to view all 8 sessions.",
+    "catalog.emptyBtn": "Show All Courses",
+    "process.eyebrow": "Training Flow",
+    "process.heading": "3 Steps to Complete & Get Certified",
+    "process.step1Title": "Sign In & Read Modules",
+    "process.step1Desc": "Sign in with your official Staff ID and read each module for at least 60 seconds until you reach 100%.",
+    "process.step2Title": "Pass Randomized Quiz",
+    "process.step2Desc": "Answer questions drawn randomly from the question bank. If you don't pass, retry with a fresh shuffled set.",
+    "process.step3Title": "Generate Certificate & Log Hours",
+    "process.step3Desc": "Your QR-verified digital certificate is issued automatically and training hours count toward your annual target.",
+    "faq.eyebrow": "Quick Reference",
+    "faq.heading": "Frequently Asked Questions",
+    "faq.q1": "Why doesn't the Next button appear immediately while reading notes?",
+    "faq.a1": "Each note module has a mandatory 60-second reading timer to ensure the material is properly reviewed before marking it complete.",
+    "faq.q2": "Where can I download course PDF notes or slides?",
+    "faq.a2": "Click Notes & Details on any course card to download files or open reference links uploaded by Admin.",
+    "faq.q3": "What happens if I fail the assessment quiz?",
+    "faq.a3": "Click Retry Quiz right away. The system will generate a new randomized question and answer order until you pass.",
+    "faq.q4": "Where are course records and certificates stored?",
+    "faq.a4": "All course records, reading progress, quizzes, and certificates sync directly to the portal's official Google Drive storage.",
+    "footer.sub": "Sabah Topographic Mapping Division (BPTSBH) · Internal Training & Course Materials Portal",
+    "footer.verifyCert": "Verify Certificate",
+    "footer.disclaimer": "Disclaimer & Privacy",
+    "footer.cookies": "Cookie Settings",
+    "footer.bottom": "Internal Training & Course Materials Portal · Data Capture Section",
+    "login.eyebrow": "Portal Access",
+    "login.title": "Sign In",
+    "login.tabStaff": "Staff",
+    "login.tabAdmin": "Training Admin",
+    "login.staffNotice": "Only staff registered by the Training Admin in the official SPD directory may sign in.",
+    "login.staffIdLabel": "Staff ID *",
+    "login.staffIdPlaceholder": "Example: SPD-001 or EMP-2048",
+    "login.staffPinLabel": "PIN / Password (If set by Admin)",
+    "login.staffPinPlaceholder": "Leave blank if no PIN is set",
+    "login.staffSubmit": "Sign In as Staff",
+    "login.adminUserLabel": "Admin Username *",
+    "login.adminPassLabel": "Password *",
+    "login.adminPassPlaceholder": "Enter password",
+    "login.adminSubmit": "Enter Admin Panel",
+    "common.cancel": "Cancel",
+    "admin.eyebrow": "Administrator Workspace",
+    "admin.heading": "Admin Panel — Courses, Notes & Staff",
+    "admin.subtitle": "Generate reading modules & quiz banks from PDF/DOCX files, manage course materials, and export training KPI reports.",
+    "admin.generateBtn": "+ Generate Course from Notes",
+    "admin.newCourseBtn": "+ Add Course",
+    "admin.tabCourses": "Manage Courses & Notes",
+    "admin.tabParticipants": "Participants",
+    "admin.tabProgress": "Progress & Certs",
+    "admin.tabStaff": "Staff Directory",
+    "admin.tabStorage": "Google Drive Storage",
+    "cookie.title": "Cookie & Portal Disclaimer Notice",
+    "cookie.text": "This portal uses an essential session cookie (akademi_session) for login, the 60-second reading timer, and your certificates.",
+    "cookie.readMore": "Read Disclaimer & Privacy",
+    "cookie.essential": "Essential Only",
+    "cookie.accept": "Accept & Continue"
+  }
+};
+
+function getSavedLang() {
+  try {
+    const saved = window.localStorage.getItem("wadahukur_lang");
+    return saved === "en" ? "en" : "ms";
+  } catch {
+    return "ms";
+  }
+}
+
 const state = {
+  lang: getSavedLang(),
   user: null,
   storage: null,
   usingDefaultAdminPass: false,
@@ -346,18 +569,71 @@ function isRegisteredByCurrentStaff(courseId) {
   return state.myRegistrations.some((r) => r.courseId === courseId);
 }
 
+function t(key) {
+  const dict = I18N[state.lang] || I18N.ms;
+  return dict[key] ?? I18N.ms[key] ?? key;
+}
+
+function isEn() {
+  return state.lang === "en";
+}
+
+function applyLanguage(lang, shouldRender = true) {
+  state.lang = lang === "en" ? "en" : "ms";
+  document.documentElement.lang = state.lang;
+  try {
+    window.localStorage.setItem("wadahukur_lang", state.lang);
+  } catch {
+    // Abaikan jika storan tempatan disekat
+  }
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.dataset.i18n;
+    const translated = t(key);
+    if (translated) {
+      el.textContent = translated;
+    }
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.dataset.i18nPlaceholder;
+    const translated = t(key);
+    if (translated) {
+      el.setAttribute("placeholder", translated);
+    }
+  });
+
+  document.querySelectorAll("#langSwitch .lang-btn").forEach((btn) => {
+    const active = btn.dataset.lang === state.lang;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+
+  if (shouldRender) {
+    renderAll();
+  }
+}
+
 function getCourseStatus(course) {
   if (isRegisteredByCurrentStaff(course.id)) {
-    return { label: "Telah Didaftar", className: "status-registered", canRegister: false };
+    return { label: isEn() ? "Registered" : "Telah Didaftar", className: "status-registered", canRegister: false };
   }
   const remaining = Number(course.seatsRemaining ?? 0);
   if (remaining <= 0) {
-    return { label: "Penuh", className: "status-full", canRegister: false };
+    return { label: isEn() ? "Full" : "Penuh", className: "status-full", canRegister: false };
   }
   if (remaining <= 3) {
-    return { label: `Tinggal ${remaining} tempat`, className: "status-limited", canRegister: true };
+    return {
+      label: isEn() ? `${remaining} seats left` : `Tinggal ${remaining} tempat`,
+      className: "status-limited",
+      canRegister: true
+    };
   }
-  return { label: `${remaining} tempat kosong`, className: "status-open", canRegister: true };
+  return {
+    label: isEn() ? `${remaining} seats open` : `${remaining} tempat kosong`,
+    className: "status-open",
+    canRegister: true
+  };
 }
 
 function getFilteredCourses() {
@@ -402,7 +678,7 @@ function renderHeaderAndStorage() {
   // Admin toggle button
   els.toggleAdminViewBtn.hidden = !isAdmin;
   els.mobileToggleAdminBtn.hidden = !isAdmin;
-  const toggleText = state.adminViewActive ? "Paparan Kakitangan" : "Panel Admin";
+  const toggleText = state.adminViewActive ? t("nav.staffView") : t("nav.adminPanel");
   els.toggleAdminViewBtn.textContent = toggleText;
   els.mobileToggleAdminBtn.textContent = toggleText;
 
@@ -415,17 +691,27 @@ function renderHeaderAndStorage() {
   if (state.storage) {
     const isDrive = state.storage.mode === "gdrive";
     els.heroStorageLabel.textContent = isDrive
-      ? "Google Drive Organisasi (Aktif)"
-      : "Pelayan Tempatan (Sedia Google Drive)";
-    els.heroStorageTag.textContent = isDrive ? "Google Drive" : "Storan Pelayan";
-    els.footerStorageSummary.textContent = `Storan aktif: ${state.storage.label}`;
+      ? isEn()
+        ? "Organization Google Drive (Active)"
+        : "Google Drive Organisasi (Aktif)"
+      : isEn()
+        ? "Local Server (Google Drive Ready)"
+        : "Pelayan Tempatan (Sedia Google Drive)";
+    els.heroStorageTag.textContent = isDrive ? "Google Drive" : isEn() ? "Server Storage" : "Storan Pelayan";
+    els.footerStorageSummary.textContent = isEn()
+      ? `Active storage: ${state.storage.label}`
+      : `Storan aktif: ${state.storage.label}`;
 
     els.adminStorageBadge.textContent = isDrive
-      ? "Storan: Google Drive Aktif"
-      : "Storan: Pelayan Tempatan";
+      ? isEn()
+        ? "Storage: Google Drive Active"
+        : "Storan: Google Drive Aktif"
+      : isEn()
+        ? "Storage: Local Server"
+        : "Storan: Pelayan Tempatan";
     els.storageStatusHeading.textContent = state.storage.label;
     els.storageStatusNote.textContent = state.storage.note || "";
-    els.storageStatusPill.textContent = isDrive ? "Google Drive" : "Mod Tempatan";
+    els.storageStatusPill.textContent = isDrive ? "Google Drive" : isEn() ? "Local Mode" : "Mod Tempatan";
     els.storageStatusPill.className = `status-badge ${isDrive ? "status-open" : "status-limited"}`;
   }
 }
@@ -450,8 +736,8 @@ function renderUpcomingPanel() {
             <div class="upcoming-date">${escapeHtml(course.date)} &middot; ${escapeHtml(course.format)}</div>
             <p class="upcoming-title">${escapeHtml(course.title)}</p>
             <div class="upcoming-meta">
-              ${course.durationHours} jam &middot; ${escapeHtml(status.label)}
-              ${matCount > 0 ? `&middot; ${matCount} bahan` : ""}
+              ${course.durationHours} ${isEn() ? "hrs" : "jam"} &middot; ${escapeHtml(status.label)}
+              ${matCount > 0 ? `&middot; ${matCount} ${isEn() ? "files" : "bahan"}` : ""}
             </div>
           </div>
           <button
@@ -460,7 +746,7 @@ function renderUpcomingPanel() {
             data-action="details"
             data-course-id="${escapeHtml(course.id)}"
           >
-            Nota &amp; Butiran
+            ${isEn() ? "Notes &amp; Details" : "Nota &amp; Butiran"}
           </button>
         </li>
       `;
@@ -479,12 +765,16 @@ function renderCatalog() {
   if (courses.length === 0) {
     els.courseGrid.innerHTML = "";
     els.emptyCatalogState.hidden = false;
-    els.catalogResultCount.textContent = "Tiada kursus dijumpai bagi tapisan semasa.";
+    els.catalogResultCount.textContent = isEn()
+      ? "No courses found for current filters."
+      : "Tiada kursus dijumpai bagi tapisan semasa.";
     return;
   }
 
   els.emptyCatalogState.hidden = true;
-  els.catalogResultCount.textContent = `Memaparkan ${courses.length} daripada ${state.courses.length} kursus dalaman.`;
+  els.catalogResultCount.textContent = isEn()
+    ? `Showing ${courses.length} of ${state.courses.length} internal courses.`
+    : `Memaparkan ${courses.length} daripada ${state.courses.length} kursus dalaman.`;
 
   els.courseGrid.innerHTML = courses
     .map((course) => {
@@ -499,57 +789,71 @@ function renderCatalog() {
         if (prog.passed && prog.certificate) {
           primaryButtonHtml = `
             <button type="button" class="btn btn-primary" data-action="view-cert" data-cert-id="${escapeHtml(prog.certificate.id)}">
-              Lihat Sijil &#10003;
+              ${isEn() ? "View Certificate" : "Lihat Sijil"} &#10003;
             </button>
           `;
         } else if (prog.percent > 0) {
           primaryButtonHtml = `
             <button type="button" class="btn btn-primary" data-action="learn" data-course-id="${escapeHtml(course.id)}">
-              Sambung (${prog.percent}%)
+              ${isEn() ? "Continue" : "Sambung"} (${prog.percent}%)
             </button>
           `;
         } else {
           primaryButtonHtml = `
             <button type="button" class="btn btn-primary" data-action="learn" data-course-id="${escapeHtml(course.id)}">
-              Mula Belajar
+              ${isEn() ? "Start Learning" : "Mula Belajar"}
             </button>
           `;
         }
       } else if (registered) {
         primaryButtonHtml = `
           <button type="button" class="btn btn-secondary" data-action="open-my-regs">
-            Lihat Pendaftaran
+            ${isEn() ? "View Registration" : "Lihat Pendaftaran"}
           </button>
         `;
       } else if (!status.canRegister) {
         primaryButtonHtml = `
           <button type="button" class="btn btn-primary" disabled aria-disabled="true">
-            Tempat Penuh
+            ${isEn() ? "Seats Full" : "Tempat Penuh"}
           </button>
         `;
       } else {
         primaryButtonHtml = `
           <button type="button" class="btn btn-primary" data-action="register" data-course-id="${escapeHtml(course.id)}">
-            Daftar Sekarang
+            ${isEn() ? "Register Now" : "Daftar Sekarang"}
           </button>
         `;
       }
 
       const quizBankSuffix =
         course.quizBankCount && course.quizBankCount > course.quizCount
-          ? ` (bank ${course.quizBankCount})`
+          ? ` (${isEn() ? "bank" : "bank"} ${course.quizBankCount})`
           : "";
       const matLabel = hasLearning
-        ? `${course.moduleCount} modul bacaan · ${course.quizCount} soalan kuiz${quizBankSuffix} · Sijil`
+        ? isEn()
+          ? `${course.moduleCount} reading modules · ${course.quizCount} quiz Qs${quizBankSuffix} · Cert`
+          : `${course.moduleCount} modul bacaan · ${course.quizCount} soalan kuiz${quizBankSuffix} · Sijil`
         : matCount > 0
-          ? `${matCount} nota / bahan tersedia`
-          : "Belum ada nota dimuat naik";
+          ? isEn()
+            ? `${matCount} notes / materials available`
+            : `${matCount} nota / bahan tersedia`
+          : isEn()
+            ? "No notes uploaded yet"
+            : "Belum ada nota dimuat naik";
 
       const progressBarHtml = hasLearning
         ? `
           <div class="card-progress-wrap">
             <div class="card-progress-meta">
-              <span>${prog.passed ? "Lulus Kuiz & Sijil Dikeluarkan" : "Kemajuan Pembacaan"}</span>
+              <span>${
+                prog.passed
+                  ? isEn()
+                    ? "Quiz Passed & Certificate Issued"
+                    : "Lulus Kuiz & Sijil Dikeluarkan"
+                  : isEn()
+                    ? "Reading Progress"
+                    : "Kemajuan Pembacaan"
+              }</span>
               <span>${prog.percent || 0}%</span>
             </div>
             <div class="progress-track">
@@ -564,7 +868,7 @@ function renderCatalog() {
           <div class="course-card-top">
             <span class="course-code">${escapeHtml(course.code)}</span>
             <span class="status-badge ${prog.passed ? "status-open" : status.className}">
-              ${escapeHtml(prog.passed ? "Tamat & Lulus" : status.label)}
+              ${escapeHtml(prog.passed ? (isEn() ? "Completed & Passed" : "Tamat & Lulus") : status.label)}
             </span>
           </div>
 
@@ -581,7 +885,7 @@ function renderCatalog() {
 
           <dl class="course-details-list">
             <div>
-              <dt>Tarikh</dt>
+              <dt>${isEn() ? "Date" : "Tarikh"}</dt>
               <dd>${escapeHtml(course.date)}</dd>
             </div>
             <div>
@@ -589,11 +893,11 @@ function renderCatalog() {
               <dd>${escapeHtml(course.format)}</dd>
             </div>
             <div>
-              <dt>Tempoh</dt>
-              <dd>${course.durationHours} Jam</dd>
+              <dt>${isEn() ? "Duration" : "Tempoh"}</dt>
+              <dd>${course.durationHours} ${isEn() ? "Hours" : "Jam"}</dd>
             </div>
             <div>
-              <dt>Jurulatih</dt>
+              <dt>${isEn() ? "Trainer" : "Jurulatih"}</dt>
               <dd>${escapeHtml(course.trainer.split(" (")[0])}</dd>
             </div>
           </dl>
@@ -605,7 +909,7 @@ function renderCatalog() {
               data-action="details"
               data-course-id="${escapeHtml(course.id)}"
             >
-              Nota &amp; Butiran
+              ${isEn() ? "Notes &amp; Details" : "Nota &amp; Butiran"}
             </button>
             ${primaryButtonHtml}
           </div>
@@ -999,11 +1303,14 @@ function renderMyLearningDashboard() {
     els.myLearningBody.innerHTML = `
       <div class="learning-guest-banner">
         <p>
-          <strong>Log masuk sebagai Kakitangan</strong> untuk melihat senarai kursus yang sedang anda ikuti,
-          sambung pembacaan modul dari tempat terakhir, dan muat turun sijil yang telah diperoleh.
+          ${
+            isEn()
+              ? "<strong>Sign in as Staff</strong> to view your active courses, resume module reading from where you left off, and download earned certificates."
+              : "<strong>Log masuk sebagai Kakitangan</strong> untuk melihat senarai kursus yang sedang anda ikuti, sambung pembacaan modul dari tempat terakhir, dan muat turun sijil yang telah diperoleh."
+          }
         </p>
         <button type="button" class="btn btn-primary btn-sm" data-mylearn-action="login">
-          Log Masuk Kakitangan
+          ${isEn() ? "Staff Sign In" : "Log Masuk Kakitangan"}
         </button>
       </div>
     `;
@@ -1024,7 +1331,7 @@ function renderMyLearningDashboard() {
   els.statCompleted.textContent = String(completed.length);
   els.statCertificates.textContent = String(certs.length);
   if (els.statHours) {
-    els.statHours.textContent = `${totalHours} / 24 jam`;
+    els.statHours.textContent = `${totalHours} / 24 ${isEn() ? "hrs" : "jam"}`;
   }
 
   if (inProgress.length === 0 && completed.length === 0) {
@@ -1032,13 +1339,16 @@ function renderMyLearningDashboard() {
     els.myLearningBody.innerHTML = `
       <div class="learning-guest-banner">
         <p>
-          Anda belum memulakan sebarang kursus pembacaan. Pilih mana-mana kursus bertanda
-          <strong>Mula Belajar</strong> dalam katalog di bawah untuk mula menjejak kemajuan anda.
+          ${
+            isEn()
+              ? "You haven't started any reading courses yet. Pick any course marked <strong>Start Learning</strong> in the catalog below to begin tracking your progress."
+              : "Anda belum memulakan sebarang kursus pembacaan. Pilih mana-mana kursus bertanda <strong>Mula Belajar</strong> dalam katalog di bawah untuk mula menjejak kemajuan anda."
+          }
         </p>
         ${
           quickPick.length > 0
-            ? `<button type="button" class="btn btn-primary btn-sm" data-action="learn" data-course-id="${escapeHtml(quickPick[0].id)}">Mula: ${escapeHtml(quickPick[0].code)}</button>`
-            : `<a class="btn btn-primary btn-sm" href="#katalog">Pilih Kursus</a>`
+            ? `<button type="button" class="btn btn-primary btn-sm" data-action="learn" data-course-id="${escapeHtml(quickPick[0].id)}">${isEn() ? "Start" : "Mula"}: ${escapeHtml(quickPick[0].code)}</button>`
+            : `<a class="btn btn-primary btn-sm" href="#katalog">${isEn() ? "Choose Course" : "Pilih Kursus"}</a>`
         }
       </div>
     `;
@@ -3009,6 +3319,20 @@ function initEvents() {
     els.cookieConsentBanner.hidden = false;
   });
   bindBackdropClose(els.disclaimerDialog);
+
+  // Language Switcher (BM / EN)
+  const langSwitch = document.getElementById("langSwitch");
+  if (langSwitch) {
+    langSwitch.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-lang]");
+      if (!btn) return;
+      const nextLang = btn.dataset.lang;
+      if (nextLang !== state.lang) {
+        applyLanguage(nextLang, true);
+        showToast(nextLang === "en" ? "Language switched to English." : "Bahasa ditukar ke Bahasa Melayu.");
+      }
+    });
+  }
 }
 
 function initCookieBanner() {
@@ -3084,6 +3408,7 @@ function initAntigravityMotion() {
 
 async function init() {
   initEvents();
+  applyLanguage(state.lang, false);
   initCookieBanner();
   initAntigravityMotion();
   try {

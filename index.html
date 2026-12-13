@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261213-staff1" />
+  <link rel="stylesheet" href="styles.css?v=20261213-lang1" />
 </head>
 <body>
   <a class="skip-link" href="#katalog">Langkau ke katalog kursus</a>
@@ -35,26 +35,26 @@
       </div>
 
       <nav class="primary-nav sidebar-nav" id="primaryNav" aria-label="Navigasi utama">
-        <p class="nav-section-label">Ruang Belajar</p>
+        <p class="nav-section-label" data-i18n="nav.section">Ruang Belajar</p>
         <a href="#utama" class="nav-link is-current">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span>Ringkasan Portal</span>
+          <span data-i18n="nav.overview">Ringkasan Portal</span>
         </a>
         <a href="#pembelajaran-saya" class="nav-link">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
-          <span>Sedang Diikuti</span>
+          <span data-i18n="nav.inProgress">Sedang Diikuti</span>
         </a>
         <a href="#katalog" class="nav-link">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          <span>Katalog Kursus 2027</span>
+          <span data-i18n="nav.catalog">Katalog Kursus 2027</span>
         </a>
         <a href="#proses" class="nav-link">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span>Aliran &amp; Polisi</span>
+          <span data-i18n="nav.process">Aliran &amp; Polisi</span>
         </a>
         <a href="#soalan-lazim" class="nav-link">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span>Soalan Lazim</span>
+          <span data-i18n="nav.faq">Soalan Lazim</span>
         </a>
       </nav>
 
@@ -66,22 +66,22 @@
           aria-haspopup="dialog"
           aria-controls="registrationsDialog"
         >
-          <span>Pendaftaran Saya</span>
+          <span data-i18n="nav.myRegs">Pendaftaran Saya</span>
           <span class="count-pill" id="registeredCountBadge" aria-live="polite">0</span>
         </button>
 
-        <button type="button" class="btn btn-secondary btn-sm sidebar-full-btn" id="toggleAdminViewBtn" hidden>
+        <button type="button" class="btn btn-secondary btn-sm sidebar-full-btn" id="toggleAdminViewBtn" hidden data-i18n="nav.adminPanel">
           Panel Admin
         </button>
 
         <div class="sidebar-auth-box">
-          <button type="button" class="btn btn-primary btn-sm sidebar-full-btn" id="openLoginBtn">
+          <button type="button" class="btn btn-primary btn-sm sidebar-full-btn" id="openLoginBtn" data-i18n="nav.loginPortal">
             Log Masuk Portal
           </button>
 
           <div class="user-menu" id="userMenu" hidden>
             <span class="user-chip" id="userChipLabel">Pengguna</span>
-            <button type="button" class="btn btn-quiet btn-sm sidebar-full-btn" id="logoutBtn">Log Keluar</button>
+            <button type="button" class="btn btn-quiet btn-sm sidebar-full-btn" id="logoutBtn" data-i18n="nav.logout">Log Keluar</button>
           </div>
         </div>
       </div>
@@ -104,13 +104,17 @@
             </a>
             <div class="topbar-title-desktop">
               <span class="topbar-badge">BPT Sabah &middot; 2027</span>
-              <span class="topbar-subtitle">Portal Latihan &amp; Bahan Kursus Dalaman</span>
+              <span class="topbar-subtitle" data-i18n="topbar.subtitle">Portal Latihan &amp; Bahan Kursus Dalaman</span>
             </div>
           </div>
 
           <div class="topbar-right">
             <span class="storage-indicator-dot" id="heroStorageTag">Storan Pelayan</span>
-            <button type="button" class="btn btn-secondary btn-sm topbar-verify-btn" id="heroVerifyCertBtn">
+            <div class="lang-switch" id="langSwitch" role="group" aria-label="Pilihan bahasa / Language">
+              <button type="button" class="lang-btn is-active" data-lang="ms" aria-pressed="true">BM</button>
+              <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm topbar-verify-btn" id="heroVerifyCertBtn" data-i18n="topbar.verifyCert">
               Semak Sijil
             </button>
             <button
@@ -129,21 +133,21 @@
 
         <div class="mobile-nav" id="mobileNav" hidden>
           <div class="mobile-nav-inner">
-            <a href="#utama" class="mobile-nav-link">Ringkasan Portal</a>
-            <a href="#pembelajaran-saya" class="mobile-nav-link">Sedang Diikuti</a>
-            <a href="#katalog" class="mobile-nav-link">Katalog Kursus 2027</a>
-            <a href="#proses" class="mobile-nav-link">Aliran &amp; Polisi</a>
-            <a href="#soalan-lazim" class="mobile-nav-link">Soalan Lazim</a>
+            <a href="#utama" class="mobile-nav-link" data-i18n="nav.overview">Ringkasan Portal</a>
+            <a href="#pembelajaran-saya" class="mobile-nav-link" data-i18n="nav.inProgress">Sedang Diikuti</a>
+            <a href="#katalog" class="mobile-nav-link" data-i18n="nav.catalog">Katalog Kursus 2027</a>
+            <a href="#proses" class="mobile-nav-link" data-i18n="nav.process">Aliran &amp; Polisi</a>
+            <a href="#soalan-lazim" class="mobile-nav-link" data-i18n="nav.faq">Soalan Lazim</a>
             <button type="button" class="btn btn-quiet mobile-reg-btn" id="mobileRegistrationsBtn">
-              Pendaftaran Saya (<span id="mobileRegisteredCount">0</span>)
+              <span data-i18n="nav.myRegs">Pendaftaran Saya</span> (<span id="mobileRegisteredCount">0</span>)
             </button>
-            <button type="button" class="btn btn-secondary mobile-reg-btn" id="mobileToggleAdminBtn" hidden>
+            <button type="button" class="btn btn-secondary mobile-reg-btn" id="mobileToggleAdminBtn" hidden data-i18n="nav.adminPanel">
               Panel Admin
             </button>
-            <button type="button" class="btn btn-primary mobile-reg-btn" id="mobileLoginBtn">
+            <button type="button" class="btn btn-primary mobile-reg-btn" id="mobileLoginBtn" data-i18n="nav.login">
               Log Masuk
             </button>
-            <button type="button" class="btn btn-quiet mobile-reg-btn" id="mobileLogoutBtn" hidden>
+            <button type="button" class="btn btn-quiet mobile-reg-btn" id="mobileLogoutBtn" hidden data-i18n="nav.logout">
               Log Keluar
             </button>
           </div>
@@ -159,35 +163,35 @@
       <section class="admin-workspace workspace-pad" id="adminWorkspace" aria-labelledby="admin-heading" hidden>
         <div class="admin-header">
           <div>
-            <p class="eyebrow">Ruang Kerja Pentadbir</p>
-            <h1 id="admin-heading">Panel Admin — Kursus, Nota &amp; Peserta</h1>
-            <p class="admin-subtitle">
+            <p class="eyebrow" data-i18n="admin.eyebrow">Ruang Kerja Pentadbir</p>
+            <h1 id="admin-heading" data-i18n="admin.heading">Panel Admin — Kursus, Nota &amp; Peserta</h1>
+            <p class="admin-subtitle" data-i18n="admin.subtitle">
               Jana modul bacaan &amp; bank kuiz daripada fail PDF/DOCX, urus bahan kursus, dan eksport laporan KPI latihan.
             </p>
           </div>
           <div class="admin-header-actions">
             <span class="storage-pill" id="adminStorageBadge">Menyemak storan...</span>
-            <button type="button" class="btn btn-secondary" id="adminGenerateCourseBtn">
+            <button type="button" class="btn btn-secondary" id="adminGenerateCourseBtn" data-i18n="admin.generateBtn">
               + Jana Kursus daripada Nota
             </button>
-            <button type="button" class="btn btn-primary" id="adminNewCourseBtn">+ Tambah Kursus</button>
+            <button type="button" class="btn btn-primary" id="adminNewCourseBtn" data-i18n="admin.newCourseBtn">+ Tambah Kursus</button>
           </div>
         </div>
 
         <div class="admin-tabs" role="tablist" aria-label="Bahagian Panel Admin">
-          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-admin-tab="courses">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-admin-tab="courses" data-i18n="admin.tabCourses">
             Urus Kursus &amp; Bahan
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="participants">
-            Senarai Peserta (<span id="adminTotalRegsCount">0</span>)
+            <span data-i18n="admin.tabParticipants">Senarai Peserta</span> (<span id="adminTotalRegsCount">0</span>)
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="progress">
-            Kemajuan &amp; Sijil (<span id="adminTotalProgressCount">0</span>)
+            <span data-i18n="admin.tabProgress">Kemajuan &amp; Sijil</span> (<span id="adminTotalProgressCount">0</span>)
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="staff">
-            Senarai Kakitangan (<span id="adminTotalStaffCount">0</span>)
+            <span data-i18n="admin.tabStaff">Senarai Kakitangan</span> (<span id="adminTotalStaffCount">0</span>)
           </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="storage">
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="storage" data-i18n="admin.tabStorage">
             Storan Google Drive
           </button>
         </div>
@@ -339,30 +343,30 @@
         <section class="bento-hero" aria-labelledby="hero-heading">
           <div class="bento-main-card">
             <div class="topo-accent" aria-hidden="true"></div>
-            <p class="eyebrow">Perancangan Latihan 2027 &middot; BPT Sabah</p>
-            <h1 id="hero-heading">
+            <p class="eyebrow" data-i18n="hero.eyebrow">Perancangan Latihan 2027 · BPT Sabah</p>
+            <h1 id="hero-heading" data-i18n="hero.heading">
               Pusat Latihan &amp; Bahan Kursus Dalaman Seksyen Penawanan Data.
             </h1>
-            <p class="hero-lead">
+            <p class="hero-lead" data-i18n="hero.lead">
               Ikuti modul pembacaan berjejak untuk MySPD V2, WadahUkur, ArcGIS Pro, LiDAR, dan SOP UAV —
               lengkapkan bacaan wajib, lulus kuiz rawak, dan jana sijil digital rasmi anda.
             </p>
             <div class="hero-actions">
-              <a class="btn btn-primary" href="#katalog">Mula Teroka 8 Kursus</a>
-              <a class="btn btn-secondary" href="#pembelajaran-saya">Kemajuan Saya</a>
+              <a class="btn btn-primary" href="#katalog" data-i18n="hero.ctaPrimary">Mula Teroka 8 Kursus</a>
+              <a class="btn btn-secondary" href="#pembelajaran-saya" data-i18n="hero.ctaSecondary">Kemajuan Saya</a>
             </div>
 
             <dl class="hero-pillars" aria-label="Ciri utama portal">
               <div class="pillar-item">
-                <dt>Bacaan Wajib</dt>
-                <dd>Pemasa 60 saat setiap modul nota</dd>
+                <dt data-i18n="hero.pillar1Title">Bacaan Wajib</dt>
+                <dd data-i18n="hero.pillar1Desc">Pemasa 60 saat setiap modul nota</dd>
               </div>
               <div class="pillar-item">
-                <dt>Kuiz &amp; Sijil QR</dt>
-                <dd>Soalan rawak &amp; sijil terus dicetak</dd>
+                <dt data-i18n="hero.pillar2Title">Kuiz &amp; Sijil QR</dt>
+                <dd data-i18n="hero.pillar2Desc">Soalan rawak &amp; sijil terus dicetak</dd>
               </div>
               <div class="pillar-item">
-                <dt>Storan Awan</dt>
+                <dt data-i18n="hero.pillar3Title">Storan Awan</dt>
                 <dd id="heroStorageLabel">Pelayan Tempatan / Sedia Google Drive</dd>
               </div>
             </dl>
@@ -370,13 +374,13 @@
 
           <aside class="bento-side-card" aria-label="Sesi terdekat 2027">
             <div class="bento-side-head">
-              <span class="side-title">Jadual Terdekat</span>
+              <span class="side-title" data-i18n="hero.upcomingTitle">Jadual Terdekat</span>
               <span class="side-pill">2027</span>
             </div>
             <ul class="upcoming-list" id="upcomingList"></ul>
             <div class="bento-side-foot">
-              Pentadbir latihan?
-              <button type="button" class="link-reset" id="heroAdminLoginLink">Buka Panel Admin</button>
+              <span data-i18n="hero.adminPrompt">Pentadbir latihan?</span>
+              <button type="button" class="link-reset" id="heroAdminLoginLink" data-i18n="hero.openAdmin">Buka Panel Admin</button>
             </div>
           </aside>
         </section>
@@ -385,25 +389,25 @@
         <section class="workspace-card my-learning-section" id="pembelajaran-saya" aria-labelledby="my-learning-heading">
           <div class="my-learning-header">
             <div>
-              <p class="eyebrow">Kemajuan Peribadi</p>
-              <h2 id="my-learning-heading">Kursus Sedang Diikuti &amp; Sijil Saya</h2>
+              <p class="eyebrow" data-i18n="learning.eyebrow">Kemajuan Peribadi</p>
+              <h2 id="my-learning-heading" data-i18n="learning.heading">Kursus Sedang Diikuti &amp; Sijil Saya</h2>
             </div>
             <div class="learning-stats" id="myLearningStats" hidden>
               <div class="stat-box">
                 <span class="stat-value" id="statInProgress">0</span>
-                <span class="stat-label">Sedang Diikuti</span>
+                <span class="stat-label" data-i18n="learning.statInProgress">Sedang Diikuti</span>
               </div>
               <div class="stat-box">
                 <span class="stat-value" id="statCompleted">0</span>
-                <span class="stat-label">Tamat &amp; Lulus</span>
+                <span class="stat-label" data-i18n="learning.statCompleted">Tamat &amp; Lulus</span>
               </div>
               <div class="stat-box">
                 <span class="stat-value" id="statCertificates">0</span>
-                <span class="stat-label">Sijil</span>
+                <span class="stat-label" data-i18n="learning.statCertificates">Sijil</span>
               </div>
               <div class="stat-box stat-box-accent">
                 <span class="stat-value" id="statHours">0 / 24 jam</span>
-                <span class="stat-label">Sasaran Tahunan</span>
+                <span class="stat-label" data-i18n="learning.statHours">Sasaran Tahunan</span>
               </div>
             </div>
           </div>
@@ -415,11 +419,11 @@
         <section class="catalog-section" id="katalog" aria-labelledby="catalog-heading">
           <div class="section-header">
             <div>
-              <p class="eyebrow">Katalog Rasmi 2027</p>
-              <h2 id="catalog-heading">Senarai Kursus &amp; Latihan Seksyen Penawanan Data</h2>
+              <p class="eyebrow" data-i18n="catalog.eyebrow">Katalog Rasmi 2027</p>
+              <h2 id="catalog-heading" data-i18n="catalog.heading">Senarai Kursus &amp; Latihan Seksyen Penawanan Data</h2>
             </div>
-            <p class="section-note" id="catalogStorageNote">
-              Klik <strong>Mula Belajar</strong> untuk membaca modul &amp; menjawab kuiz, atau <strong>Nota &amp; Butiran</strong> untuk memuat turun bahan.
+            <p class="section-note" id="catalogStorageNote" data-i18n="catalog.note">
+              Klik Mula Belajar untuk membaca modul &amp; menjawab kuiz, atau Nota &amp; Butiran untuk memuat turun bahan.
             </p>
           </div>
 
@@ -433,40 +437,41 @@
               <input
                 type="search"
                 id="courseSearch"
+                data-i18n-placeholder="catalog.searchPlaceholder"
                 placeholder="Cari tajuk kursus, kod (cth: SPD-04, ArcGIS, UAV)..."
                 autocomplete="off"
               />
             </div>
 
             <div class="format-select-wrap">
-              <label for="formatFilter" class="filter-label">Format:</label>
+              <label for="formatFilter" class="filter-label" data-i18n="catalog.formatLabel">Format:</label>
               <select id="formatFilter">
-                <option value="semua">Semua Format</option>
-                <option value="Bersemuka">Bersemuka</option>
-                <option value="Dalam Talian">Dalam Talian</option>
-                <option value="Hibrid">Hibrid</option>
+                <option value="semua" data-i18n="catalog.formatAll">Semua Format</option>
+                <option value="Bersemuka" data-i18n="catalog.formatInPerson">Bersemuka</option>
+                <option value="Dalam Talian" data-i18n="catalog.formatOnline">Dalam Talian</option>
+                <option value="Hibrid" data-i18n="catalog.formatHybrid">Hibrid</option>
               </select>
             </div>
           </div>
 
           <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="Kategori kursus">
-            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-category="semua">
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-category="semua" data-i18n="catalog.catAll">
               Semua Bidang
             </button>
-            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="Generik">
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="Generik" data-i18n="catalog.catGeneric">
               Generik
             </button>
-            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="Latihan">
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="Latihan" data-i18n="catalog.catTraining">
               Latihan (ArcGIS Pro &amp; LiDAR)
             </button>
-            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="Fungsian">
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-category="Fungsian" data-i18n="catalog.catFunctional">
               Fungsian (UAV)
             </button>
           </div>
 
           <div class="catalog-meta">
             <p id="catalogResultCount" aria-live="polite">Memuatkan katalog kursus...</p>
-            <button type="button" class="link-reset" id="resetFiltersBtn" hidden>Set semula penapis</button>
+            <button type="button" class="link-reset" id="resetFiltersBtn" hidden data-i18n="catalog.resetFilters">Set semula penapis</button>
           </div>
 
           <div class="course-grid" id="courseGrid" aria-live="polite">
@@ -475,61 +480,61 @@
           </div>
 
           <div class="empty-state" id="emptyCatalogState" hidden>
-            <h3>Tiada kursus yang sepadan dengan carian anda</h3>
-            <p>Cuba kata kunci lain atau set semula pilihan kategori dan format untuk melihat semua 8 sesi.</p>
-            <button type="button" class="btn btn-secondary" id="emptyResetBtn">Papar Semua Kursus</button>
+            <h3 data-i18n="catalog.emptyTitle">Tiada kursus yang sepadan dengan carian anda</h3>
+            <p data-i18n="catalog.emptyDesc">Cuba kata kunci lain atau set semula pilihan kategori dan format untuk melihat semua 8 sesi.</p>
+            <button type="button" class="btn btn-secondary" id="emptyResetBtn" data-i18n="catalog.emptyBtn">Papar Semua Kursus</button>
           </div>
         </section>
 
         <!-- Process & FAQ Split Bento Row -->
         <section class="split-info-grid" id="proses" aria-labelledby="process-heading">
           <div class="workspace-card">
-            <p class="eyebrow">Aliran Latihan</p>
-            <h2 id="process-heading">3 Langkah Selesai &amp; Bersijil</h2>
+            <p class="eyebrow" data-i18n="process.eyebrow">Aliran Latihan</p>
+            <h2 id="process-heading" data-i18n="process.heading">3 Langkah Selesai &amp; Bersijil</h2>
             <ol class="process-steps">
               <li class="process-step">
                 <span class="step-num" aria-hidden="true">01</span>
                 <div>
-                  <h3>Log Masuk &amp; Baca Modul</h3>
-                  <p>Log masuk dengan Nama &amp; ID Kakitangan, baca setiap modul sekurang-kurangnya 60 saat hingga mencapai 100%.</p>
+                  <h3 data-i18n="process.step1Title">Log Masuk &amp; Baca Modul</h3>
+                  <p data-i18n="process.step1Desc">Log masuk dengan ID Kakitangan rasmi anda, baca setiap modul sekurang-kurangnya 60 saat hingga mencapai 100%.</p>
                 </div>
               </li>
               <li class="process-step">
                 <span class="step-num" aria-hidden="true">02</span>
                 <div>
-                  <h3>Lulus Kuiz Penilaian Rawak</h3>
-                  <p>Jawab soalan daripada bank soalan yang dirawak khas. Jika belum lulus, anda boleh mengulang dengan susunan baharu.</p>
+                  <h3 data-i18n="process.step2Title">Lulus Kuiz Penilaian Rawak</h3>
+                  <p data-i18n="process.step2Desc">Jawab soalan daripada bank soalan yang dirawak khas. Jika belum lulus, anda boleh mengulang dengan susunan baharu.</p>
                 </div>
               </li>
               <li class="process-step">
                 <span class="step-num" aria-hidden="true">03</span>
                 <div>
-                  <h3>Jana Sijil &amp; Rekod Jam</h3>
-                  <p>Sijil penyertaan digital berkod QR dijana secara automatik dan jam latihan dikira ke sasaran tahunan anda.</p>
+                  <h3 data-i18n="process.step3Title">Jana Sijil &amp; Rekod Jam</h3>
+                  <p data-i18n="process.step3Desc">Sijil penyertaan digital berkod QR dijana secara automatik dan jam latihan dikira ke sasaran tahunan anda.</p>
                 </div>
               </li>
             </ol>
           </div>
 
           <div class="workspace-card" id="soalan-lazim" aria-labelledby="faq-heading">
-            <p class="eyebrow">Rujukan Pantas</p>
-            <h2 id="faq-heading">Soalan Lazim</h2>
+            <p class="eyebrow" data-i18n="faq.eyebrow">Rujukan Pantas</p>
+            <h2 id="faq-heading" data-i18n="faq.heading">Soalan Lazim</h2>
             <div class="faq-list">
               <details class="faq-item" open>
-                <summary>Mengapa butang seterusnya tidak terus muncul semasa membaca nota?</summary>
-                <p>Setiap modul nota mempunyai pemasa bacaan wajib <strong>60 saat</strong> bagi memastikan kandungan benar-benar dibaca sebelum menandakan modul selesai.</p>
+                <summary data-i18n="faq.q1">Mengapa butang seterusnya tidak terus muncul semasa membaca nota?</summary>
+                <p data-i18n="faq.a1">Setiap modul nota mempunyai pemasa bacaan wajib 60 saat bagi memastikan kandungan benar-benar dibaca sebelum menandakan modul selesai.</p>
               </details>
               <details class="faq-item">
-                <summary>Di manakah nota PDF/slaid kursus boleh dimuat turun?</summary>
-                <p>Klik <strong>Nota &amp; Butiran</strong> pada mana-mana kad kursus untuk memuat turun fail atau membuka pautan yang dimuat naik oleh Admin.</p>
+                <summary data-i18n="faq.q2">Di manakah nota PDF/slaid kursus boleh dimuat turun?</summary>
+                <p data-i18n="faq.a2">Klik Nota &amp; Butiran pada mana-mana kad kursus untuk memuat turun fail atau membuka pautan yang dimuat naik oleh Admin.</p>
               </details>
               <details class="faq-item">
-                <summary>Bagaimana jika gagal kuiz penilaian?</summary>
-                <p>Anda boleh terus klik <strong>Ulang Jawab Kuiz</strong>. Sistem akan menjana set dan susunan pilihan jawapan baharu secara rawak sehingga anda lulus.</p>
+                <summary data-i18n="faq.q3">Bagaimana jika gagal kuiz penilaian?</summary>
+                <p data-i18n="faq.a3">Anda boleh terus klik Ulang Jawab Kuiz. Sistem akan menjana set dan susunan pilihan jawapan baharu secara rawak sehingga anda lulus.</p>
               </details>
               <details class="faq-item">
-                <summary>Di manakah rekod kursus dan sijil disimpan?</summary>
-                <p>Semua rekod kursus, kemajuan bacaan, kuiz, dan sijil disegerakkan terus ke storan <strong>Google Drive</strong> rasmi portal.</p>
+                <summary data-i18n="faq.q4">Di manakah rekod kursus dan sijil disimpan?</summary>
+                <p data-i18n="faq.a4">Semua rekod kursus, kemajuan bacaan, kuiz, dan sijil disegerakkan terus ke storan Google Drive rasmi portal.</p>
               </details>
             </div>
           </div>
@@ -540,17 +545,17 @@
           <div class="footer-top-row">
             <div>
               <strong class="footer-org">WadahUkur Seksyen Penawanan Data</strong>
-              <p class="footer-sub">Bahagian Pemetaan Topografi Sabah (BPTSBH) &middot; Portal Latihan &amp; Bahan Kursus Dalaman</p>
+              <p class="footer-sub" data-i18n="footer.sub">Bahagian Pemetaan Topografi Sabah (BPTSBH) · Portal Latihan &amp; Bahan Kursus Dalaman</p>
             </div>
             <div class="footer-quick-links">
-              <button type="button" class="footer-link-btn" id="footerOpenRegistrationsBtn">Pendaftaran Saya</button>
-              <button type="button" class="footer-link-btn" id="openVerifyCertBtn">Semak &amp; Sah Sijil</button>
-              <button type="button" class="footer-link-btn" id="openDisclaimerBtn">Penafian &amp; Privasi</button>
-              <button type="button" class="footer-link-btn" id="reopenCookieBannerBtn">Tetapan Kuki</button>
+              <button type="button" class="footer-link-btn" id="footerOpenRegistrationsBtn" data-i18n="nav.myRegs">Pendaftaran Saya</button>
+              <button type="button" class="footer-link-btn" id="openVerifyCertBtn" data-i18n="footer.verifyCert">Semak &amp; Sah Sijil</button>
+              <button type="button" class="footer-link-btn" id="openDisclaimerBtn" data-i18n="footer.disclaimer">Penafian &amp; Privasi</button>
+              <button type="button" class="footer-link-btn" id="reopenCookieBannerBtn" data-i18n="footer.cookies">Tetapan Kuki</button>
             </div>
           </div>
           <div class="footer-bottom-row">
-            <span>Portal Latihan &amp; Bahan Kursus Dalaman &middot; Seksyen Penawanan Data</span>
+            <span data-i18n="footer.bottom">Portal Latihan &amp; Bahan Kursus Dalaman · Seksyen Penawanan Data</span>
             <span id="footerStorageSummary">Pelayan Aktif</span>
           </div>
         </footer>
@@ -567,33 +572,33 @@
     <div class="modal-surface">
       <div class="modal-header">
         <div>
-          <p class="eyebrow">Akses Portal</p>
-          <h2 id="loginModalTitle">Log Masuk</h2>
+          <p class="eyebrow" data-i18n="login.eyebrow">Akses Portal</p>
+          <h2 id="loginModalTitle" data-i18n="login.title">Log Masuk</h2>
         </div>
         <button type="button" class="icon-close" id="closeLoginDialog" aria-label="Tutup log masuk">&times;</button>
       </div>
 
       <div class="login-role-tabs" role="tablist" aria-label="Pilih peranan log masuk">
-        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-login-role="staff">Kakitangan</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-login-role="admin">Admin Latihan</button>
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-login-role="staff" data-i18n="login.tabStaff">Kakitangan</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-login-role="admin" data-i18n="login.tabAdmin">Admin Latihan</button>
       </div>
 
       <form id="staffLoginForm" novalidate>
-        <div class="demo-cred-note">
-          Hanya kakitangan yang telah didaftarkan oleh <strong>Admin Latihan</strong> dalam senarai rasmi SPD boleh log masuk.
+        <div class="demo-cred-note" data-i18n="login.staffNotice">
+          Hanya kakitangan yang telah didaftarkan oleh Admin Latihan dalam senarai rasmi SPD boleh log masuk.
         </div>
         <div class="form-field">
-          <label for="loginStaffId">ID Kakitangan <span aria-hidden="true">*</span></label>
-          <input type="text" id="loginStaffId" required autocomplete="username" placeholder="Contoh: SPD-001 atau EMP-2048" />
+          <label for="loginStaffId" data-i18n="login.staffIdLabel">ID Kakitangan *</label>
+          <input type="text" id="loginStaffId" required autocomplete="username" data-i18n-placeholder="login.staffIdPlaceholder" placeholder="Contoh: SPD-001 atau EMP-2048" />
         </div>
         <div class="form-field">
-          <label for="loginStaffPin">PIN / Kata Laluan (Jika ditetapkan Admin)</label>
-          <input type="password" id="loginStaffPin" autocomplete="current-password" placeholder="Biarkan kosong jika tiada PIN" />
+          <label for="loginStaffPin" data-i18n="login.staffPinLabel">PIN / Kata Laluan (Jika ditetapkan Admin)</label>
+          <input type="password" id="loginStaffPin" autocomplete="current-password" data-i18n-placeholder="login.staffPinPlaceholder" placeholder="Biarkan kosong jika tiada PIN" />
         </div>
         <div class="form-alert" id="staffLoginError" role="alert" hidden></div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="cancelStaffLogin">Batal</button>
-          <button type="submit" class="btn btn-primary">Masuk sebagai Kakitangan</button>
+          <button type="button" class="btn btn-secondary" id="cancelStaffLogin" data-i18n="common.cancel">Batal</button>
+          <button type="submit" class="btn btn-primary" data-i18n="login.staffSubmit">Masuk sebagai Kakitangan</button>
         </div>
       </form>
 
@@ -602,17 +607,17 @@
           <strong>Mod Lalai Aktif:</strong> Nama pengguna <code>admin</code> &middot; Kata laluan <code>admin123</code>.
         </div>
         <div class="form-field">
-          <label for="loginAdminUser">Nama Pengguna Admin <span aria-hidden="true">*</span></label>
+          <label for="loginAdminUser" data-i18n="login.adminUserLabel">Nama Pengguna Admin *</label>
           <input type="text" id="loginAdminUser" required autocomplete="username" placeholder="admin" />
         </div>
         <div class="form-field">
-          <label for="loginAdminPass">Kata Laluan <span aria-hidden="true">*</span></label>
-          <input type="password" id="loginAdminPass" required autocomplete="current-password" placeholder="Masukkan kata laluan" />
+          <label for="loginAdminPass" data-i18n="login.adminPassLabel">Kata Laluan *</label>
+          <input type="password" id="loginAdminPass" required autocomplete="current-password" data-i18n-placeholder="login.adminPassPlaceholder" placeholder="Masukkan kata laluan" />
         </div>
         <div class="form-alert" id="adminLoginError" role="alert" hidden></div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="cancelAdminLogin">Batal</button>
-          <button type="submit" class="btn btn-primary">Masuk ke Panel Admin</button>
+          <button type="button" class="btn btn-secondary" id="cancelAdminLogin" data-i18n="common.cancel">Batal</button>
+          <button type="submit" class="btn btn-primary" data-i18n="login.adminSubmit">Masuk ke Panel Admin</button>
         </div>
       </form>
     </div>
@@ -1172,21 +1177,21 @@
   <aside class="cookie-banner" id="cookieConsentBanner" role="region" aria-label="Persetujuan Kuki dan Privasi" hidden>
     <div class="cookie-banner-inner">
       <div class="cookie-banner-copy">
-        <p class="cookie-banner-title">Notis Kuki &amp; Penafian Portal</p>
+        <p class="cookie-banner-title" data-i18n="cookie.title">Notis Kuki &amp; Penafian Portal</p>
         <p class="cookie-banner-text">
-          Portal ini menggunakan kuki sesi wajib (<code>akademi_session</code>) untuk log masuk, pemasa bacaan 60 saat, dan sijil anda.
-          <button type="button" class="link-reset" id="bannerOpenDisclaimerBtn">Baca Penafian &amp; Privasi</button>.
+          <span data-i18n="cookie.text">Portal ini menggunakan kuki sesi wajib (akademi_session) untuk log masuk, pemasa bacaan 60 saat, dan sijil anda.</span>
+          <button type="button" class="link-reset" id="bannerOpenDisclaimerBtn" data-i18n="cookie.readMore">Baca Penafian &amp; Privasi</button>.
         </p>
       </div>
       <div class="cookie-banner-actions">
-        <button type="button" class="btn btn-secondary btn-sm" id="acceptEssentialCookiesBtn">Kuki Wajib Sahaja</button>
-        <button type="button" class="btn btn-primary btn-sm" id="acceptAllCookiesBtn">Terima &amp; Teruskan</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="acceptEssentialCookiesBtn" data-i18n="cookie.essential">Kuki Wajib Sahaja</button>
+        <button type="button" class="btn btn-primary btn-sm" id="acceptAllCookiesBtn" data-i18n="cookie.accept">Terima &amp; Teruskan</button>
       </div>
     </div>
   </aside>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="app.js?v=20261213-staff1" defer></script>
+  <script src="app.js?v=20261213-lang1" defer></script>
 </body>
 </html>

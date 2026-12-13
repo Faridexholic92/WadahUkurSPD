@@ -261,6 +261,40 @@ code {
   background-color: var(--canvas-subtle);
 }
 
+/* Language Switcher (BM / EN) */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background-color: var(--canvas-subtle);
+  border: 1px solid var(--border-strong);
+  gap: 2px;
+}
+
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.34rem 0.64rem;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.lang-btn:hover {
+  color: var(--text-primary);
+}
+
+.lang-btn.is-active {
+  background-color: var(--action);
+  color: #ffffff;
+}
+
 .btn-danger-ghost {
   background-color: transparent;
   color: var(--danger-text);
