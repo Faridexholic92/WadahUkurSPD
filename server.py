@@ -33,7 +33,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
 
-from course_generator import build_course_from_notes, extract_text_from_file
+from course_generator import (
+    ai_gateway_status,
+    build_course_from_notes,
+    build_course_with_ai,
+    extract_text_from_file,
+)
 from storage import create_storage_backend, load_dotenv_file
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -496,7 +501,7 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
                 "script-src 'self' https://cdnjs.cloudflare.com; "
                 "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                 "font-src 'self' https://fonts.gstatic.com; "
-                "img-src 'self' data: https://api.qrserver.com; "
+                "img-src 'self' data: https://api.qrserver.com https://upload.wikimedia.org; "
                 "connect-src 'self'; "
                 "frame-ancestors 'none'; "
                 "base-uri 'self'; "
@@ -860,6 +865,7 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             200,
             {
                 "storage": storage_info,
+                "aiGateway": ai_gateway_status(),
                 "usingDefaultAdminPass": USING_DEFAULT_ADMIN_PASS,
                 "user": user,
                 "courses": courses,
@@ -1120,17 +1126,38 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         except ValueError:
             pass_score, question_count, bank_count = 70, 5, None
 
+        use_ai_raw = str(fields.get("useAi", "true")).strip().lower()
+        use_ai = use_ai_raw not in ("false", "0", "no", "off")
+        ai_model = str(fields.get("aiModel", "")).strip() or "qwen3.6-27b"
+        include_graphics = str(fields.get("includeGraphics", "true")).strip().lower() not in ("false", "0", "no", "off")
+        include_web_images = str(fields.get("includeWebImages", "true")).strip().lower() not in ("false", "0", "no", "off")
+
         try:
-            new_course = build_course_from_notes(
-                raw_text=notes_text,
-                title=str(fields.get("title", "")).strip(),
-                code=str(fields.get("code", "")).strip(),
-                category=str(fields.get("category", "Teknikal & Digital")).strip(),
-                trainer=str(fields.get("trainer", "Unit Pembangunan Bakat")).strip(),
-                pass_score=pass_score,
-                question_count=question_count,
-                bank_count=bank_count,
-            )
+            if use_ai and ai_gateway_status().get("enabled"):
+                new_course = build_course_with_ai(
+                    raw_text=notes_text,
+                    title=str(fields.get("title", "")).strip(),
+                    code=str(fields.get("code", "")).strip(),
+                    category=str(fields.get("category", "Latihan")).strip(),
+                    trainer=str(fields.get("trainer", "Unit Pembangunan Bakat")).strip(),
+                    pass_score=pass_score,
+                    question_count=question_count,
+                    bank_count=bank_count,
+                    ai_model=ai_model,
+                    include_graphics=include_graphics,
+                    include_web_images=include_web_images,
+                )
+            else:
+                new_course = build_course_from_notes(
+                    raw_text=notes_text,
+                    title=str(fields.get("title", "")).strip(),
+                    code=str(fields.get("code", "")).strip(),
+                    category=str(fields.get("category", "Latihan")).strip(),
+                    trainer=str(fields.get("trainer", "Unit Pembangunan Bakat")).strip(),
+                    pass_score=pass_score,
+                    question_count=question_count,
+                    bank_count=bank_count,
+                )
         except Exception as exc:
             if uploaded_file_meta and uploaded_file_meta.get("storageKey"):
                 STORAGE.delete_file(uploaded_file_meta["storageKey"])
@@ -1143,7 +1170,7 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         def mutate(data: dict[str, Any]) -> None:
             existing_codes = {c.get("code", "").upper() for c in data.get("courses", [])}
             while new_course["code"].upper() in existing_codes:
-                new_course["code"] = f"KDP-{uuid.uuid4().hex[:3].upper()}"
+                new_course["code"] = f"SPD-{uuid.uuid4().hex[:3].upper()}"
             data.setdefault("courses", []).insert(0, new_course)
 
         STORAGE.mutate_data(mutate)
@@ -1158,6 +1185,8 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
                     "quizCount": min(int(new_course.get("quizPickCount", len(new_course["quiz"]))), len(new_course["quiz"])),
                     "quizBankCount": len(new_course["quiz"]),
                     "passScore": new_course["passScore"],
+                    "generationMode": new_course.get("generationMode", "local"),
+                    "fallbackReason": new_course.get("fallbackReason", ""),
                 }
             },
         )

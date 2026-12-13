@@ -6,9 +6,15 @@ berdasarkan isi kandungan sebenar nota yang dimuat naik.
 
 from __future__ import annotations
 
+import html
 import io
+import json
 import math
+import os
 import re
+import urllib.error
+import urllib.parse
+import urllib.request
 import uuid
 from pathlib import Path
 from typing import Any
@@ -444,4 +450,514 @@ def build_course_from_notes(
         "modules": modules,
         "quiz": quiz,
         "generatedFromNotes": True,
+        "generationMode": "local",
     }
+
+
+# ==============================================================================
+# VPS SG AI Gateway Integration (Qwen3 27B) + Grafik SVG & Imej Rujukan
+# ==============================================================================
+ALLOWED_AI_MODELS = ("qwen3.6-27b", "qwen3.8-27b")
+
+
+def ai_gateway_status() -> dict[str, Any]:
+    url = os.environ.get("AI_GATEWAY_URL", "").strip()
+    token = os.environ.get("AI_GATEWAY_TOKEN", "").strip()
+    default_model = os.environ.get("AI_GATEWAY_MODEL", "qwen3.6-27b").strip() or "qwen3.6-27b"
+    if default_model not in ALLOWED_AI_MODELS:
+        default_model = "qwen3.6-27b"
+    return {
+        "enabled": bool(url and token),
+        "defaultModel": default_model,
+        "models": list(ALLOWED_AI_MODELS),
+    }
+
+
+def _strip_thinking_blocks(text: str) -> str:
+    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.IGNORECASE | re.DOTALL).strip()
+
+
+def _extract_json_object(raw_text: str) -> dict[str, Any]:
+    cleaned = _strip_thinking_blocks(raw_text)
+    # Buang pagar markdown ```json ... ``` jika ada
+    fenced = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, flags=re.DOTALL | re.IGNORECASE)
+    if fenced:
+        cleaned = fenced.group(1).strip()
+    else:
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start != -1 and end != -1 and end > start:
+            cleaned = cleaned[start : end + 1]
+    parsed = json.loads(cleaned)
+    if not isinstance(parsed, dict):
+        raise ValueError("Respons AI bukan objek JSON.")
+    return parsed
+
+
+def call_ai_gateway(prompt: str, system: str = "", model: str = "", timeout: int = 120) -> str:
+    """Panggil AI Gateway peribadi di VPS Singapore (qwen3.6-27b / qwen3.8-27b)."""
+    url = os.environ.get("AI_GATEWAY_URL", "").strip()
+    token = os.environ.get("AI_GATEWAY_TOKEN", "").strip()
+    if not url or not token:
+        raise RuntimeError("AI_GATEWAY_URL atau AI_GATEWAY_TOKEN belum dikonfigurasi.")
+
+    chosen_model = (model or os.environ.get("AI_GATEWAY_MODEL", "qwen3.6-27b")).strip()
+    if chosen_model not in ALLOWED_AI_MODELS:
+        chosen_model = "qwen3.6-27b"
+
+    payload: dict[str, Any] = {
+        "prompt": prompt,
+        "model": chosen_model,
+    }
+    if system.strip():
+        payload["system"] = system.strip()
+
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "X-AI-Token": token,
+            "User-Agent": "WadahUkurSPD-Portal/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw_bytes = resp.read()
+        raw_str = raw_bytes.decode("utf-8", errors="replace").strip()
+
+    try:
+        data = json.loads(raw_str)
+    except json.JSONDecodeError:
+        return _strip_thinking_blocks(raw_str)
+
+    if isinstance(data, dict):
+        for key in ("response", "answer", "text", "content", "output", "result"):
+            val = data.get(key)
+            if isinstance(val, str) and val.strip():
+                return _strip_thinking_blocks(val)
+        choices = data.get("choices")
+        if isinstance(choices, list) and choices:
+            msg = choices[0].get("message") or {}
+            if isinstance(msg.get("content"), str):
+                return _strip_thinking_blocks(msg["content"])
+    return _strip_thinking_blocks(raw_str)
+
+
+def sanitize_svg(svg_raw: str) -> str:
+    """Sanitasi SVG supaya bebas daripada skrip/XSS sebelum dipaparkan dalam Bilik Bacaan."""
+    if not svg_raw or "<svg" not in svg_raw.lower():
+        return ""
+    match = re.search(r"<svg\b.*?</svg>", svg_raw, flags=re.IGNORECASE | re.DOTALL)
+    if not match:
+        return ""
+    svg = match.group(0)
+    # Buang tag berbahaya
+    for tag in ("script", "foreignObject", "iframe", "object", "embed", "audio", "video"):
+        svg = re.sub(rf"<{tag}\b.*?</{tag}>", "", svg, flags=re.IGNORECASE | re.DOTALL)
+        svg = re.sub(rf"<{tag}\b[^>]*/>", "", svg, flags=re.IGNORECASE)
+    # Buang event handlers on* dan pautan javascript: / luar
+    svg = re.sub(r"\son[a-z]+\s*=\s*(['\"]).*?\1", "", svg, flags=re.IGNORECASE | re.DOTALL)
+    svg = re.sub(r"(?:xlink:)?href\s*=\s*(['\"])\s*(?:javascript:|https?:|data:text/html).*?\1", "", svg, flags=re.IGNORECASE)
+    if "viewBox" not in svg:
+        svg = re.sub(r"<svg\b", '<svg viewBox="0 0 760 250"', svg, count=1, flags=re.IGNORECASE)
+    return svg
+
+
+def _wrap_svg_lines(text: str, max_chars: int = 20, max_lines: int = 3) -> list[str]:
+    words = (text or "").split()
+    if not words:
+        return [""]
+    lines: list[str] = []
+    curr = ""
+    for w in words:
+        candidate = f"{curr} {w}".strip()
+        if len(candidate) <= max_chars or not curr:
+            curr = candidate
+        else:
+            lines.append(curr)
+            curr = w
+            if len(lines) >= max_lines - 1:
+                break
+    if curr and len(lines) < max_lines:
+        lines.append(curr)
+    if len(lines) == max_lines and len(" ".join(words)) > sum(len(l) for l in lines) + 4:
+        lines[-1] = lines[-1][: max(4, max_chars - 1)].rstrip() + "…"
+    return lines
+
+
+def build_module_infographic_svg(
+    title: str,
+    steps: list[dict[str, str]],
+    diagram_type: str = "flow",
+) -> str:
+    """Hasilkan grafik infografik SVG yang kemas, responsif dan bertema WadahUkur."""
+    clean_steps = [s for s in steps if (s.get("label") or "").strip()][:4]
+    if not clean_steps:
+        clean_steps = [{"label": _shorten(title, 34), "detail": "Konsep teras modul"}]
+
+    n = len(clean_steps)
+    width = 760
+    height = 248
+    pad_x = 26
+    gap = 18 if diagram_type == "flow" else 14
+    box_w = int((width - pad_x * 2 - gap * (n - 1)) / n)
+    box_y = 66
+    box_h = 152
+
+    accents = ["#1d4ed8", "#0d9488", "#0284c7", "#1e3a8a"]
+    header_title = html.escape(_shorten(title, 62))
+    badge_text = {
+        "flow": "ALIRAN KERJA MODUL",
+        "pillars": "KOMPONEN UTAMA",
+        "checklist": "SENARAI SEMAK KUNCI",
+    }.get(diagram_type, "RINGKASAN VISUAL")
+
+    parts = [
+        f'<svg class="module-svg-graphic" viewBox="0 0 {width} {height}" role="img" aria-label="{header_title}" xmlns="http://www.w3.org/2000/svg">',
+        "<defs>",
+        '<linearGradient id="wuBg" x1="0%" y1="0%" x2="100%" y2="100%">',
+        '<stop offset="0%" stop-color="#f8fafc"/>',
+        '<stop offset="100%" stop-color="#eff6ff"/>',
+        "</linearGradient>",
+        "</defs>",
+        f'<rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="16" fill="url(#wuBg)" stroke="#cbd5e1" stroke-width="1.5"/>',
+        f'<rect x="{pad_x}" y="18" width="154" height="22" rx="11" fill="#dbeafe"/>',
+        f'<text x="{pad_x + 77}" y="33" text-anchor="middle" font-family="Plus Jakarta Sans, Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#1d4ed8" letter-spacing="0.6">{badge_text}</text>',
+        f'<text x="{pad_x + 166}" y="34" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f172a">{header_title}</text>',
+    ]
+
+    for idx, step in enumerate(clean_steps):
+        x = pad_x + idx * (box_w + gap)
+        accent = accents[idx % len(accents)]
+        label_lines = _wrap_svg_lines(step.get("label", ""), max_chars=max(13, box_w // 9), max_lines=2)
+        detail_lines = _wrap_svg_lines(step.get("detail", ""), max_chars=max(16, box_w // 7), max_lines=3)
+
+        parts.append(
+            f'<rect x="{x}" y="{box_y}" width="{box_w}" height="{box_h}" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>'
+        )
+        parts.append(f'<rect x="{x}" y="{box_y}" width="{box_w}" height="6" rx="3" fill="{accent}"/>')
+        parts.append(f'<circle cx="{x + 22}" cy="{box_y + 28}" r="12" fill="{accent}"/>')
+        parts.append(
+            f'<text x="{x + 22}" y="{box_y + 32}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700" fill="#ffffff">0{idx + 1}</text>'
+        )
+
+        ty = box_y + 60
+        for line in label_lines:
+            parts.append(
+                f'<text x="{x + 14}" y="{ty}" font-family="Space Grotesk, Segoe UI, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">{html.escape(line)}</text>'
+            )
+            ty += 16
+
+        dy = ty + 6
+        for line in detail_lines:
+            parts.append(
+                f'<text x="{x + 14}" y="{dy}" font-family="Plus Jakarta Sans, Segoe UI, sans-serif" font-size="11" fill="#475569">{html.escape(line)}</text>'
+            )
+            dy += 15
+
+        if diagram_type == "flow" and idx < n - 1:
+            ax1 = x + box_w + 3
+            ax2 = x + box_w + gap - 3
+            ay = box_y + box_h // 2
+            parts.append(
+                f'<line x1="{ax1}" y1="{ay}" x2="{ax2 - 4}" y2="{ay}" stroke="#1d4ed8" stroke-width="2"/>'
+            )
+            parts.append(
+                f'<polygon points="{ax2},{ay} {ax2 - 6},{ay - 4} {ax2 - 6},{ay + 4}" fill="#1d4ed8"/>'
+            )
+
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def fetch_wikimedia_image(query: str, timeout: int = 6) -> dict[str, str] | None:
+    """Cari imej rujukan berlesen terbuka daripada Wikimedia Commons (pilihan)."""
+    clean_q = re.sub(r"[^A-Za-z0-9\s-]", " ", query or "").strip()
+    if len(clean_q) < 3:
+        return None
+    params = urllib.parse.urlencode(
+        {
+            "action": "query",
+            "generator": "search",
+            "gsrnamespace": "6",
+            "gsrlimit": "4",
+            "gsrsearch": f"{clean_q} filetype:bitmap",
+            "prop": "imageinfo",
+            "iiprop": "url|mime",
+            "iiurlwidth": "900",
+            "format": "json",
+        }
+    )
+    url = f"https://commons.wikimedia.org/w/api.php?{params}"
+    req = urllib.request.Request(url, headers={"User-Agent": "WadahUkurSPD-Portal/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    except Exception:
+        return None
+
+    pages = (data.get("query") or {}).get("pages") or {}
+    for page in pages.values():
+        infos = page.get("imageinfo") or []
+        if not infos:
+            continue
+        info = infos[0]
+        mime = str(info.get("mime", "")).lower()
+        thumb = str(info.get("thumburl") or info.get("url") or "")
+        if not thumb.startswith("https://upload.wikimedia.org/"):
+            continue
+        if mime not in ("image/jpeg", "image/png", "image/webp"):
+            continue
+        clean_title = str(page.get("title", "")).replace("File:", "").rsplit(".", 1)[0]
+        return {
+            "url": thumb,
+            "caption": _shorten(clean_title, 90),
+            "credit": "Wikimedia Commons",
+            "sourceUrl": str(info.get("descriptionurl") or thumb),
+        }
+    return None
+
+
+def build_course_with_ai(
+    raw_text: str,
+    title: str = "",
+    code: str = "",
+    category: str = "Latihan",
+    trainer: str = "Unit Pembangunan Bakat",
+    pass_score: int = 70,
+    question_count: int = 5,
+    bank_count: int | None = None,
+    ai_model: str = "qwen3.6-27b",
+    include_graphics: bool = True,
+    include_web_images: bool = True,
+) -> dict[str, Any]:
+    """Jana kursus lengkap menggunakan AI Gateway VPS SG (Qwen3 27B) + grafik visual & fallback automatik."""
+    pick_count = max(3, min(12, int(question_count or 5)))
+    target_bank_size = max(pick_count, min(16, int(bank_count or max(pick_count * 2, 10))))
+
+    status = ai_gateway_status()
+    if not status["enabled"]:
+        course = build_course_from_notes(
+            raw_text=raw_text,
+            title=title,
+            code=code,
+            category=category,
+            trainer=trainer,
+            pass_score=pass_score,
+            question_count=question_count,
+            bank_count=bank_count,
+        )
+        if include_graphics:
+            for mod in course["modules"]:
+                steps = [{"label": _shorten(pt, 32), "detail": ""} for pt in mod.get("keyPoints", [])[:4]]
+                mod["graphicSvg"] = build_module_infographic_svg(mod["title"], steps, "flow")
+                mod["graphicCaption"] = f"Rajah ringkasan visual: {mod['title']}"
+        return course
+
+    excerpt = re.sub(r"\s+\n", "\n", raw_text.strip())[:16000]
+    system_prompt = (
+        "Anda ialah Pakar Reka Bentuk Pengajaran (Instructional Designer) untuk portal latihan rasmi "
+        "WadahUkur Seksyen Penawanan Data (BPT Sabah). "
+        "Tulis dalam Bahasa Melayu yang profesional, jelas, dan tepat berdasarkan dokumen sumber sahaja. "
+        "WAJIB pulangkan SATU objek JSON sah sahaja tanpa sebarang teks lain di luar JSON."
+    )
+
+    user_prompt = f"""Bina satu kursus latihan dalaman interaktif berdasarkan dokumen nota di bawah.
+
+Keperluan struktur JSON (WAJIB ikut kunci tepat ini):
+{{
+  "title": "Tajuk kursus yang ringkas dan profesional",
+  "summary": "Ringkasan kursus 2 ayat",
+  "objectives": ["Objektif 1", "Objektif 2", "Objektif 3"],
+  "modules": [
+    {{
+      "title": "Tajuk Modul",
+      "content": "Kandungan bacaan 2 hingga 3 perenggan yang jelas, teratur, dan padat dengan fakta daripada dokumen (dipisahkan dengan \\n\\n).",
+      "keyPoints": ["Poin penting 1", "Poin penting 2", "Poin penting 3"],
+      "diagramType": "flow",
+      "diagramSteps": [
+        {{"label": "Tajuk Langkah 1 (3-5 patah)", "detail": "Huraian ringkas (5-10 patah)"}},
+        {{"label": "Tajuk Langkah 2", "detail": "Huraian ringkas"}},
+        {{"label": "Tajuk Langkah 3", "detail": "Huraian ringkas"}}
+      ],
+      "graphicCaption": "Keterangan ringkas bagi rajah visual modul ini",
+      "imageQuery": "2-4 English keywords for relevant Wikimedia Commons photo (e.g. 'topographic map surveying' or 'drone lidar mapping')"
+    }}
+  ],
+  "quiz": [
+    {{
+      "moduleTitle": "Tajuk Modul berkaitan",
+      "prompt": "Soalan aneka pilihan yang menguji pemahaman sebenar berdasarkan dokumen",
+      "options": ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D"],
+      "correctIndex": 0,
+      "explanation": "Penjelasan ringkas mengapa jawapan itu betul berdasarkan nota."
+    }}
+  ]
+}}
+
+Peraturan:
+- Hasilkan 3 hingga 5 modul bacaan yang meliputi seluruh isi penting dokumen.
+- `diagramType` mestilah salah satu daripada: "flow", "pillars", atau "checklist".
+- Hasilkan tepat {target_bank_size} soalan kuiz berkualiti (4 pilihan jawapan setiap soalan, `correctIndex` antara 0 hingga 3).
+- Jangan reka fakta yang bercanggah dengan dokumen.
+{f'- Gunakan tajuk kursus: "{title.strip()}"' if title.strip() else ''}
+
+DOKUMEN SUMBER:
+\"\"\"
+{excerpt}
+\"\"\""""
+
+    try:
+        ai_raw = call_ai_gateway(prompt=user_prompt, system=system_prompt, model=ai_model, timeout=120)
+        parsed = _extract_json_object(ai_raw)
+
+        raw_modules = parsed.get("modules") or []
+        raw_quiz = parsed.get("quiz") or []
+        if not isinstance(raw_modules, list) or len(raw_modules) == 0:
+            raise ValueError("AI tidak memulangkan modul bacaan.")
+
+        modules: list[dict[str, Any]] = []
+        for idx, rm in enumerate(raw_modules[:6], start=1):
+            if not isinstance(rm, dict):
+                continue
+            m_title = str(rm.get("title", "")).strip() or f"Modul {idx}"
+            m_content = str(rm.get("content", "")).strip()
+            if len(m_content) < 30:
+                continue
+            key_pts = [str(p).strip() for p in (rm.get("keyPoints") or []) if str(p).strip()][:5]
+            if not key_pts:
+                key_pts = [_shorten(s, 130) for s in _split_sentences(m_content)[:3]]
+
+            word_count = len(m_content.split())
+            est_minutes = max(2, min(15, math.ceil(word_count / 120)))
+
+            mod_obj: dict[str, Any] = {
+                "id": f"mod-{idx}-{uuid.uuid4().hex[:4]}",
+                "order": idx,
+                "title": m_title,
+                "content": m_content,
+                "keyPoints": key_pts,
+                "estMinutes": est_minutes,
+            }
+
+            if include_graphics:
+                custom_svg = sanitize_svg(str(rm.get("svg", "")))
+                if custom_svg:
+                    mod_obj["graphicSvg"] = custom_svg
+                else:
+                    d_steps = [
+                        {
+                            "label": str(st.get("label", "")).strip(),
+                            "detail": str(st.get("detail", "")).strip(),
+                        }
+                        for st in (rm.get("diagramSteps") or [])
+                        if isinstance(st, dict) and str(st.get("label", "")).strip()
+                    ]
+                    if not d_steps:
+                        d_steps = [{"label": _shorten(pt, 30), "detail": ""} for pt in key_pts[:4]]
+                    d_type = str(rm.get("diagramType", "flow")).strip().lower()
+                    if d_type not in ("flow", "pillars", "checklist"):
+                        d_type = "flow"
+                    mod_obj["graphicSvg"] = build_module_infographic_svg(m_title, d_steps, d_type)
+                mod_obj["graphicCaption"] = (
+                    str(rm.get("graphicCaption", "")).strip() or f"Infografik ringkasan: {m_title}"
+                )
+
+            if include_web_images:
+                img_q = str(rm.get("imageQuery", "")).strip()
+                if img_q:
+                    ref_img = fetch_wikimedia_image(img_q)
+                    if ref_img:
+                        mod_obj["referenceImage"] = ref_img
+
+            modules.append(mod_obj)
+
+        if not modules:
+            raise ValueError("Tiada modul bacaan yang sah daripada AI.")
+
+        quiz: list[dict[str, Any]] = []
+        for rq in raw_quiz[:20]:
+            if not isinstance(rq, dict):
+                continue
+            q_prompt = str(rq.get("prompt") or rq.get("question") or "").strip()
+            opts = [str(o).strip() for o in (rq.get("options") or []) if str(o).strip()]
+            if not q_prompt or len(opts) < 4:
+                continue
+            try:
+                c_idx = int(rq.get("correctIndex", 0))
+            except (TypeError, ValueError):
+                c_idx = 0
+            if c_idx < 0 or c_idx >= 4:
+                c_idx = 0
+            quiz.append(
+                {
+                    "id": f"q-{uuid.uuid4().hex[:6]}",
+                    "moduleTitle": str(rq.get("moduleTitle", "")).strip() or modules[0]["title"],
+                    "prompt": q_prompt,
+                    "options": opts[:4],
+                    "correctIndex": c_idx,
+                    "explanation": str(rq.get("explanation", "")).strip()
+                    or "Jawapan adalah berdasarkan kandungan rasmi dokumen latihan.",
+                }
+            )
+
+        if len(quiz) < 3:
+            quiz.extend(generate_quiz_from_modules(modules, desired_count=max(3, target_bank_size - len(quiz))))
+
+        effective_pick = min(pick_count, len(quiz))
+        total_minutes = sum(m["estMinutes"] for m in modules)
+        duration_hours = max(1, math.ceil(total_minutes / 60))
+        final_title = title.strip() or str(parsed.get("title", "")).strip() or "Kursus Latihan Dalaman"
+        final_summary = (
+            str(parsed.get("summary", "")).strip()
+            or _shorten(modules[0]["content"], 170)
+        )
+        final_objectives = [
+            str(o).strip() for o in (parsed.get("objectives") or []) if str(o).strip()
+        ][:5] or [f"Memahami dan menguasai topik: {m['title']}" for m in modules[:4]]
+
+        return {
+            "id": f"kdp-{uuid.uuid4().hex[:6]}",
+            "code": (code.strip().upper() or f"SPD-{uuid.uuid4().hex[:3].upper()}"),
+            "title": final_title,
+            "category": category or "Latihan",
+            "format": "Dalam Talian",
+            "date": "Pembelajaran Kendiri",
+            "time": f"Anggaran {total_minutes} minit bacaan + Kuiz",
+            "durationHours": duration_hours,
+            "location": "Portal WadahUkur Seksyen Penawanan Data (Modul Pembacaan & Kuiz)",
+            "trainer": trainer.strip() or "Unit Pembangunan Bakat",
+            "prerequisite": "Terbuka kepada semua kakitangan",
+            "seatsTotal": 200,
+            "seatsTaken": 0,
+            "summary": final_summary,
+            "objectives": final_objectives,
+            "materials": [],
+            "passScore": max(50, min(100, int(pass_score or 70))),
+            "quizPickCount": effective_pick,
+            "modules": modules,
+            "quiz": quiz,
+            "generatedFromNotes": True,
+            "generationMode": f"ai:{ai_model or status['defaultModel']}",
+        }
+    except Exception as exc:
+        print(f"[AI Gateway] Gagal menjana kursus dengan AI ({exc}). Menggunakan penjana tempatan.")
+        course = build_course_from_notes(
+            raw_text=raw_text,
+            title=title,
+            code=code,
+            category=category,
+            trainer=trainer,
+            pass_score=pass_score,
+            question_count=question_count,
+            bank_count=bank_count,
+        )
+        if include_graphics:
+            for mod in course["modules"]:
+                steps = [{"label": _shorten(pt, 32), "detail": ""} for pt in mod.get("keyPoints", [])[:4]]
+                mod["graphicSvg"] = build_module_infographic_svg(mod["title"], steps, "flow")
+                mod["graphicCaption"] = f"Rajah ringkasan visual: {mod['title']}"
+        course["generationMode"] = "local-fallback"
+        course["fallbackReason"] = str(exc)[:180]
+        return course

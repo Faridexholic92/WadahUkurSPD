@@ -14,8 +14,8 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="icon" type="image/jpeg" href="logo-wadahukur.jpg?v=20261213-logo1" />
-  <link rel="stylesheet" href="styles.css?v=20261213-logo1" />
+  <link rel="icon" type="image/jpeg" href="logo-wadahukur.jpg?v=20261213-ai1" />
+  <link rel="stylesheet" href="styles.css?v=20261213-ai1" />
 </head>
 <body>
   <a class="skip-link" href="#katalog">Langkau ke katalog kursus</a>
@@ -920,6 +920,28 @@
             <input type="number" id="genQuestionCount" min="3" max="12" value="5" />
           </div>
         </div>
+        <div class="demo-cred-note" id="genAiStatusNote">
+          <strong>Enjin AI VPS SG:</strong> Menyemak sambungan...
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="genAiModel">Model AI (VPS Singapore)</label>
+            <select id="genAiModel">
+              <option value="qwen3.6-27b">Qwen 3.6 27B (Lalai — Laju &amp; Seimbang)</option>
+              <option value="qwen3.8-27b">Qwen 3.8 27B (Analisis Mendalam)</option>
+            </select>
+          </div>
+          <div class="form-field" style="display:flex;flex-direction:column;justify-content:center;gap:0.4rem;">
+            <label class="checkbox-field" style="margin:0;">
+              <input type="checkbox" id="genIncludeGraphics" checked />
+              <span>Jana grafik infografik SVG setiap modul</span>
+            </label>
+            <label class="checkbox-field" style="margin:0;">
+              <input type="checkbox" id="genIncludeWebImages" checked />
+              <span>Cari foto rujukan terbuka (Wikimedia Commons)</span>
+            </label>
+          </div>
+        </div>
         <div class="form-field">
           <label for="genNoteFile">Muat Naik Fail Nota (.pdf, .docx, .txt, .md — Pilihan)</label>
           <input type="file" id="genNoteFile" accept=".pdf,.docx,.txt,.md" />
@@ -1259,6 +1281,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="app.js?v=20261213-logo1" defer></script>
+  <script src="app.js?v=20261213-ai1" defer></script>
 </body>
 </html>

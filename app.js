@@ -243,6 +243,7 @@ const state = {
   lang: getSavedLang(),
   user: null,
   storage: null,
+  aiGateway: { enabled: false, defaultModel: "qwen3.6-27b", models: ["qwen3.6-27b", "qwen3.8-27b"] },
   usingDefaultAdminPass: false,
   courses: [],
   myRegistrations: [],
@@ -561,6 +562,9 @@ async function refreshBootstrap() {
   const data = await apiFetch("/api/bootstrap");
   state.user = data.user || null;
   state.storage = data.storage || null;
+  if (data.aiGateway) {
+    state.aiGateway = data.aiGateway;
+  }
   state.usingDefaultAdminPass = Boolean(data.usingDefaultAdminPass);
   state.courses = data.courses || [];
   state.myRegistrations = data.myRegistrations || [];
@@ -2269,6 +2273,18 @@ async function handleDeleteMaterial(courseId, materialId) {
 function openGenerateCourseModal() {
   els.genCourseError.hidden = true;
   els.generateCourseForm.reset();
+  const statusNote = document.getElementById("genAiStatusNote");
+  const modelSelect = document.getElementById("genAiModel");
+  if (modelSelect && state.aiGateway && state.aiGateway.defaultModel) {
+    modelSelect.value = state.aiGateway.defaultModel;
+  }
+  if (statusNote) {
+    if (state.aiGateway && state.aiGateway.enabled) {
+      statusNote.innerHTML = `<strong>AI VPS SG Aktif:</strong> Kursus, infografik modul &amp; bank soalan kuiz akan dijana menggunakan model <code>${escapeHtml(state.aiGateway.defaultModel)}</code>.`;
+    } else {
+      statusNote.innerHTML = `<strong>Mod Penjana Tempatan:</strong> AI Gateway VPS belum dikonfigurasi (tetapkan <code>AI_GATEWAY_URL</code> &amp; <code>AI_GATEWAY_TOKEN</code> untuk aktifkan Qwen3 27B).`;
+    }
+  }
   els.generateCourseDialog.showModal();
 }
 
@@ -2280,6 +2296,13 @@ async function handleGenerateCourseSubmit(event) {
   const category = document.getElementById("genCategory").value;
   const passScore = document.getElementById("genPassScore").value;
   const questionCount = document.getElementById("genQuestionCount").value;
+  const aiModel = document.getElementById("genAiModel") ? document.getElementById("genAiModel").value : "qwen3.6-27b";
+  const includeGraphics = document.getElementById("genIncludeGraphics")
+    ? document.getElementById("genIncludeGraphics").checked
+    : true;
+  const includeWebImages = document.getElementById("genIncludeWebImages")
+    ? document.getElementById("genIncludeWebImages").checked
+    : true;
   const noteFileInput = document.getElementById("genNoteFile");
   const notesText = document.getElementById("genNotesText").value.trim();
 
@@ -2296,13 +2319,20 @@ async function handleGenerateCourseSubmit(event) {
   formData.append("category", category);
   formData.append("passScore", passScore);
   formData.append("questionCount", questionCount);
+  formData.append("useAi", state.aiGateway && state.aiGateway.enabled ? "true" : "false");
+  formData.append("aiModel", aiModel);
+  formData.append("includeGraphics", includeGraphics ? "true" : "false");
+  formData.append("includeWebImages", includeWebImages ? "true" : "false");
   formData.append("notesText", notesText);
   if (hasFile) {
     formData.append("noteFile", noteFileInput.files[0]);
   }
 
   els.submitGenCourseBtn.disabled = true;
-  els.submitGenCourseBtn.textContent = "Sedang menjana modul & kuiz...";
+  els.submitGenCourseBtn.textContent =
+    state.aiGateway && state.aiGateway.enabled
+      ? "AI VPS SG sedang menjana modul, grafik & kuiz..."
+      : "Sedang menjana modul & kuiz...";
   try {
     const res = await apiFetch("/api/admin/generate-course", {
       method: "POST",
@@ -2314,8 +2344,12 @@ async function handleGenerateCourseSubmit(event) {
       res.course.quizBankCount && res.course.quizBankCount > res.course.quizCount
         ? ` & bank ${res.course.quizBankCount} soalan kuiz`
         : ` & ${res.course.quizCount} soalan kuiz`;
+    const aiTag =
+      res.course.generationMode && res.course.generationMode.startsWith("ai:")
+        ? ` [AI ${res.course.generationMode.slice(3)}]`
+        : "";
     showToast(
-      `Kursus ${res.course.code} berjaya dijana (${res.course.moduleCount} modul bacaan${bankLabel}).`
+      `Kursus ${res.course.code}${aiTag} berjaya dijana (${res.course.moduleCount} modul bacaan${bankLabel}).`
     );
   } catch (err) {
     els.genCourseError.textContent = err.message;
@@ -2586,6 +2620,41 @@ function renderReadingPane() {
     `;
   }
 
+  const visualSvgHtml = mod.graphicSvg
+    ? `
+      <div class="module-svg-wrap">
+        ${mod.graphicSvg}
+        ${mod.graphicCaption ? `<p class="module-visual-caption">${escapeHtml(mod.graphicCaption)}</p>` : ""}
+      </div>
+    `
+    : "";
+
+  const refImgHtml =
+    mod.referenceImage && mod.referenceImage.url
+      ? `
+      <figure class="module-ref-figure" id="moduleRefFigure">
+        <img
+          src="${escapeHtml(mod.referenceImage.url)}"
+          alt="${escapeHtml(mod.referenceImage.caption || mod.title)}"
+          class="module-ref-img"
+          id="moduleRefImg"
+          loading="lazy"
+        />
+        <figcaption>
+          <span>${escapeHtml(mod.referenceImage.caption || mod.title)}</span>
+          <a href="${escapeHtml(mod.referenceImage.sourceUrl || mod.referenceImage.url)}" target="_blank" rel="noopener noreferrer">
+            Sumber: ${escapeHtml(mod.referenceImage.credit || "Wikimedia Commons")}
+          </a>
+        </figcaption>
+      </figure>
+    `
+      : "";
+
+  const visualBlockHtml =
+    visualSvgHtml || refImgHtml
+      ? `<div class="module-visual-block">${visualSvgHtml}${refImgHtml}</div>`
+      : "";
+
   els.learnMainPane.innerHTML = `
     <article class="reading-article">
       <h3>${escapeHtml(mod.title)}</h3>
@@ -2593,6 +2662,7 @@ function renderReadingPane() {
         Modul ${activeModuleIndex + 1} daripada ${modules.length} &middot; Anggaran bacaan ${mod.estMinutes} minit
         ${isDone ? " &middot; <strong>Selesai dibaca</strong>" : ""}
       </p>
+      ${visualBlockHtml}
       <div class="reading-content">${escapeHtml(mod.content)}</div>
       ${keyPointsHtml}
       <div class="reading-actions">
@@ -2608,6 +2678,14 @@ function renderReadingPane() {
       </div>
     </article>
   `;
+
+  const refImgEl = document.getElementById("moduleRefImg");
+  const refFigEl = document.getElementById("moduleRefFigure");
+  if (refImgEl && refFigEl) {
+    refImgEl.addEventListener("error", () => {
+      refFigEl.hidden = true;
+    });
+  }
 }
 
 async function handleCompleteModule(moduleId) {
