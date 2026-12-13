@@ -31,27 +31,107 @@ STOPWORDS = {
 }
 
 
+def _clean_extracted_text(text: str) -> str:
+    """Bersihkan aksara kawalan tersembunyi dan jarak pelik daripada hasil ekstrak dokumen."""
+    # Buang aksara kawalan ASCII (kecuali tab/newline)
+    cleaned = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text or "")
+    cleaned = cleaned.replace("\r\n", "\n").replace("\r", "\n")
+    cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
+def _is_garbled_pdf_text(text: str) -> bool:
+    """Kesan teks PDF rosak akibat pengekodan fon lama (ToUnicode CMap korup, cth: '+ela☐asan ala\" a☐as')."""
+    if not text or len(text) < 40:
+        return False
+    sample = text[:4000]
+    total_chars = max(1, len(sample))
+    # 1. Aksara gantian / simbol kotak / Private Use Area (U+E000-U+F8FF) / aksara kawalan
+    weird_glyphs = len(re.findall(r"[\ufffd\u25a0-\u25ff\u2260-\u22ff\ue000-\uf8ff\x00-\x08\x0b\x0c\x0e-\x1f]", sample))
+    if weird_glyphs / total_chars > 0.015:
+        return True
+    # 2. Simbol pelik di tengah-tengah perkataan huruf (cth: sepe≡"i, ala", mem-okus, Pe$arasan, !agi)
+    corrupt_words = len(re.findall(r"[A-Za-z][\"!$%*+<=>?\\^_`~≡\ufffd][A-Za-z]", sample))
+    words = max(1, len(sample.split()))
+    if corrupt_words >= 4 and (corrupt_words / words) > 0.04:
+        return True
+    return False
+
+
+def _extract_pdf_with_fitz(content_bytes: bytes) -> str:
+    try:
+        import pymupdf as fitz  # type: ignore
+    except ImportError:
+        import fitz  # type: ignore
+
+    pages: list[str] = []
+    with fitz.open(stream=content_bytes, filetype="pdf") as doc:
+        for page in doc:
+            text = (page.get_text("text") or "").strip()
+            if text:
+                pages.append(text)
+    return "\n\n".join(pages).strip()
+
+
+def _extract_pdf_with_pypdf(content_bytes: bytes) -> str:
+    from pypdf import PdfReader  # type: ignore
+
+    reader = PdfReader(io.BytesIO(content_bytes))
+    pages: list[str] = []
+    for page in reader.pages:
+        text = (page.extract_text() or "").strip()
+        if text:
+            pages.append(text)
+    return "\n\n".join(pages).strip()
+
+
 def extract_text_from_file(filename: str, content_bytes: bytes) -> str:
     """Ekstrak teks bersih daripada fail .pdf, .docx, .txt, atau .md."""
     ext = Path(filename or "").suffix.lower()
     if ext == ".pdf":
+        candidates: list[str] = []
+        # Cuba PyMuPDF (fitz) dahulu kerana lebih tepat mengendalikan fon PDF lama
         try:
-            from pypdf import PdfReader  # type: ignore
-        except ImportError as exc:
-            raise RuntimeError("Pakej pypdf diperlukan untuk membaca fail .pdf.") from exc
-        reader = PdfReader(io.BytesIO(content_bytes))
-        pages: list[str] = []
-        for page in reader.pages:
-            text = (page.extract_text() or "").strip()
-            if text:
-                pages.append(text)
-        combined = "\n\n".join(pages).strip()
-        if len(combined) < 20:
+            fitz_text = _extract_pdf_with_fitz(content_bytes)
+            if fitz_text:
+                candidates.append(fitz_text)
+        except ImportError:
+            pass
+        except Exception:
+            pass
+
+        # Jika tiada atau bercelaru, cuba pypdf sebagai sandaran
+        if not candidates or _is_garbled_pdf_text(candidates[0]):
+            try:
+                pypdf_text = _extract_pdf_with_pypdf(content_bytes)
+                if pypdf_text:
+                    candidates.append(pypdf_text)
+            except ImportError:
+                if not candidates:
+                    raise RuntimeError("Pakej pymupdf atau pypdf diperlukan untuk membaca fail .pdf.")
+            except Exception:
+                pass
+
+        if not candidates:
             raise ValueError(
                 "Fail PDF ini tidak mengandungi teks yang boleh diekstrak (mungkin PDF imbasan/gambar). "
-                "Sila gunakan PDF berasaskan teks atau tampal nota secara manual."
+                "Sila gunakan PDF berasaskan teks, tukar kepada .docx, atau tampal nota secara manual."
             )
-        return combined
+
+        # Pilih hasil pertama yang bersih (tidak bercelaru)
+        for raw_cand in candidates:
+            if not _is_garbled_pdf_text(raw_cand):
+                cleaned = _clean_extracted_text(raw_cand)
+                if len(cleaned) >= 20:
+                    return cleaned
+
+        # Semua pengekstrak mendapat teks bercelaru -> fon CMap PDF lama rosak
+        raise ValueError(
+            "Fail PDF ini menggunakan pengekodan fon lama yang rosak/bercelaru apabila diekstrak "
+            "(aksara menjadi simbol pelik). Sila tukar PDF ini kepada fail Word (.docx) terlebih dahulu "
+            "atau salin teks bersih dan tampal ke ruangan nota."
+        )
 
     if ext == ".docx":
         try:
