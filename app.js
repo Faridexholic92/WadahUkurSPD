@@ -2665,6 +2665,7 @@ function renderReadingPane() {
       ${visualBlockHtml}
       <div class="reading-content">${escapeHtml(mod.content)}</div>
       ${keyPointsHtml}
+      <div class="form-alert" id="learnActionError" role="alert" hidden></div>
       <div class="reading-actions">
         <button
           type="button"
@@ -2690,6 +2691,14 @@ function renderReadingPane() {
 
 async function handleCompleteModule(moduleId) {
   const { course, modules, activeModuleIndex } = state.learning;
+  const errEl = document.getElementById("learnActionError");
+  const btn = document.getElementById("completeModuleBtn");
+  if (errEl) errEl.hidden = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.dataset.origLabel = btn.textContent;
+    btn.textContent = "Menyimpan kemajuan...";
+  }
   try {
     const res = await apiFetch(`/api/courses/${encodeURIComponent(course.id)}/progress`, {
       method: "POST",
@@ -2709,7 +2718,22 @@ async function handleCompleteModule(moduleId) {
       renderLearningModal();
     }
   } catch (err) {
-    showToast(err.message);
+    const msg = err.message || "Gagal merekod kemajuan modul.";
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.hidden = false;
+    }
+    showToast(msg);
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = btn.dataset.origLabel || "Tanda Selesai & Modul Seterusnya";
+    }
+    if (msg.toLowerCase().includes("log masuk")) {
+      stopReadTimer();
+      els.learningDialog.close();
+      await refreshBootstrap();
+      openLoginModal("staff");
+    }
   }
 }
 

@@ -1133,7 +1133,7 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         include_web_images = str(fields.get("includeWebImages", "true")).strip().lower() not in ("false", "0", "no", "off")
 
         try:
-            if use_ai and ai_gateway_status().get("enabled"):
+            if use_ai or include_graphics:
                 new_course = build_course_with_ai(
                     raw_text=notes_text,
                     title=str(fields.get("title", "")).strip(),
