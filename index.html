@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261212-bento1" />
+  <link rel="stylesheet" href="styles.css?v=20261213-staff1" />
 </head>
 <body>
   <a class="skip-link" href="#katalog">Langkau ke katalog kursus</a>
@@ -184,6 +184,9 @@
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="progress">
             Kemajuan &amp; Sijil (<span id="adminTotalProgressCount">0</span>)
           </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="staff">
+            Senarai Kakitangan (<span id="adminTotalStaffCount">0</span>)
+          </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-admin-tab="storage">
             Storan Google Drive
           </button>
@@ -270,6 +273,39 @@
                 </tr>
               </thead>
               <tbody id="adminProgressTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="admin-panel" id="adminTabStaff" hidden>
+          <div class="admin-toolbar">
+            <div>
+              <p class="section-note">
+                Hanya kakitangan berstatus <strong>Aktif</strong> dalam senarai ini dibenarkan log masuk ke portal.
+              </p>
+            </div>
+            <div class="admin-filter-group">
+              <button type="button" class="btn btn-secondary btn-sm" id="adminBulkStaffBtn">
+                Import Pukal (Teks / Excel)
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="adminNewStaffBtn">
+                + Daftar Kakitangan
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID &amp; Nama Kakitangan</th>
+                  <th>E-mel &amp; Unit</th>
+                  <th>Keselamatan PIN</th>
+                  <th>Status</th>
+                  <th class="col-actions">Tindakan</th>
+                </tr>
+              </thead>
+              <tbody id="adminStaffTbody"></tbody>
             </table>
           </div>
         </div>
@@ -543,17 +579,16 @@
       </div>
 
       <form id="staffLoginForm" novalidate>
-        <div class="form-field">
-          <label for="loginStaffName">Nama Penuh <span aria-hidden="true">*</span></label>
-          <input type="text" id="loginStaffName" required placeholder="Contoh: Nurul Aina binti Razak" />
+        <div class="demo-cred-note">
+          Hanya kakitangan yang telah didaftarkan oleh <strong>Admin Latihan</strong> dalam senarai rasmi SPD boleh log masuk.
         </div>
         <div class="form-field">
           <label for="loginStaffId">ID Kakitangan <span aria-hidden="true">*</span></label>
-          <input type="text" id="loginStaffId" required placeholder="Contoh: EMP-2048" />
+          <input type="text" id="loginStaffId" required autocomplete="username" placeholder="Contoh: SPD-001 atau EMP-2048" />
         </div>
         <div class="form-field">
-          <label for="loginStaffEmail">E-mel Rasmi (Pilihan)</label>
-          <input type="email" id="loginStaffEmail" placeholder="nama@organisasi.com" />
+          <label for="loginStaffPin">PIN / Kata Laluan (Jika ditetapkan Admin)</label>
+          <input type="password" id="loginStaffPin" autocomplete="current-password" placeholder="Biarkan kosong jika tiada PIN" />
         </div>
         <div class="form-alert" id="staffLoginError" role="alert" hidden></div>
         <div class="modal-footer">
@@ -1052,6 +1087,87 @@
     </div>
   </dialog>
 
+  <!-- 13. Admin: Staff Create / Edit Modal -->
+  <dialog class="modal modal-sm" id="staffEditorDialog" aria-labelledby="staffEditorTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Senarai Kakitangan Rasmi</p>
+          <h2 id="staffEditorTitle">Daftar Kakitangan Baharu</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeStaffEditor" aria-label="Tutup borang kakitangan">&times;</button>
+      </div>
+      <form id="staffEditorForm" novalidate>
+        <input type="hidden" id="editStaffRecId" />
+        <div class="form-field">
+          <label for="editStaffId">ID Kakitangan <span aria-hidden="true">*</span></label>
+          <input type="text" id="editStaffId" required placeholder="Contoh: SPD-001" />
+        </div>
+        <div class="form-field">
+          <label for="editStaffName">Nama Penuh <span aria-hidden="true">*</span></label>
+          <input type="text" id="editStaffName" required placeholder="Contoh: Ahmad Farid bin Tasim" />
+        </div>
+        <div class="form-field">
+          <label for="editStaffEmail">E-mel Rasmi (Pilihan)</label>
+          <input type="email" id="editStaffEmail" placeholder="nama@jupem.gov.my" />
+        </div>
+        <div class="form-field">
+          <label for="editStaffDept">Seksyen / Unit</label>
+          <input type="text" id="editStaffDept" value="Seksyen Penawanan Data" placeholder="Seksyen Penawanan Data" />
+        </div>
+        <div class="form-field">
+          <label for="editStaffPin" id="editStaffPinLabel">PIN / Kata Laluan (Pilihan, min 4 aksara)</label>
+          <input type="password" id="editStaffPin" autocomplete="new-password" placeholder="Biarkan kosong jika tidak perlu PIN" />
+        </div>
+        <div class="form-field checkbox-field" id="editStaffClearPinWrap" hidden>
+          <input type="checkbox" id="editStaffClearPin" />
+          <label for="editStaffClearPin">Padam PIN sedia ada (benarkan log masuk guna ID sahaja)</label>
+        </div>
+        <div class="form-field checkbox-field">
+          <input type="checkbox" id="editStaffActive" checked />
+          <label for="editStaffActive">Akaun Aktif (dibenarkan log masuk ke portal)</label>
+        </div>
+        <div class="form-alert" id="staffEditorError" role="alert" hidden></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelStaffEditor">Batal</button>
+          <button type="submit" class="btn btn-primary" id="saveStaffBtn">Simpan Kakitangan</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 14. Admin: Bulk Staff Import Modal -->
+  <dialog class="modal" id="staffBulkDialog" aria-labelledby="staffBulkTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Import Pukal Kakitangan</p>
+          <h2 id="staffBulkTitle">Daftar Ramai Kakitangan Sekaligus</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeStaffBulk" aria-label="Tutup import pukal">&times;</button>
+      </div>
+      <form id="staffBulkForm" novalidate>
+        <div class="demo-cred-note">
+          Tampal satu kakitangan setiap baris (pisahkan dengan koma atau salin terus daripada Excel):<br />
+          <code>ID Kakitangan, Nama Penuh, E-mel (pilihan), PIN (pilihan)</code>
+        </div>
+        <div class="form-field">
+          <label for="bulkStaffDept">Seksyen / Unit Lalai</label>
+          <input type="text" id="bulkStaffDept" value="Seksyen Penawanan Data" />
+        </div>
+        <div class="form-field">
+          <label for="bulkStaffLines">Senarai Kakitangan <span aria-hidden="true">*</span></label>
+          <textarea id="bulkStaffLines" rows="8" required placeholder="SPD-001, Ahmad Farid bin Tasim, farid@jupem.gov.my, 1234&#10;SPD-002, Siti Nurhaliza binti Ali, siti@jupem.gov.my, 5678&#10;SPD-003, Mohd Hafiz bin Roslan"></textarea>
+        </div>
+        <div class="form-alert" id="staffBulkError" role="alert" hidden></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelStaffBulk">Batal</button>
+          <button type="submit" class="btn btn-primary" id="submitStaffBulkBtn">Import Sekarang</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
   <!-- Cookie Consent Banner -->
   <aside class="cookie-banner" id="cookieConsentBanner" role="region" aria-label="Persetujuan Kuki dan Privasi" hidden>
     <div class="cookie-banner-inner">
@@ -1071,6 +1187,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="app.js?v=20261212-bento1" defer></script>
+  <script src="app.js?v=20261213-staff1" defer></script>
 </body>
 </html>

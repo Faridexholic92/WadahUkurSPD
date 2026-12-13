@@ -17,6 +17,7 @@ const state = {
   adminActiveTab: "courses",
   adminRegFilterCourse: "semua",
   adminProgressRows: [],
+  adminStaffList: [],
   adminProgStatusFilter: "semua",
   adminProgCourseFilter: "semua",
   activeMaterialsCourseId: null,
@@ -95,9 +96,11 @@ const els = {
   adminNewCourseBtn: document.getElementById("adminNewCourseBtn"),
   adminTotalRegsCount: document.getElementById("adminTotalRegsCount"),
   adminTotalProgressCount: document.getElementById("adminTotalProgressCount"),
+  adminTotalStaffCount: document.getElementById("adminTotalStaffCount"),
   adminTabCourses: document.getElementById("adminTabCourses"),
   adminTabParticipants: document.getElementById("adminTabParticipants"),
   adminTabProgress: document.getElementById("adminTabProgress"),
+  adminTabStaff: document.getElementById("adminTabStaff"),
   adminTabStorage: document.getElementById("adminTabStorage"),
   adminCoursesTbody: document.getElementById("adminCoursesTbody"),
   adminRegCourseFilter: document.getElementById("adminRegCourseFilter"),
@@ -105,6 +108,9 @@ const els = {
   adminProgStatusFilter: document.getElementById("adminProgStatusFilter"),
   adminProgCourseFilter: document.getElementById("adminProgCourseFilter"),
   adminProgressTbody: document.getElementById("adminProgressTbody"),
+  adminStaffTbody: document.getElementById("adminStaffTbody"),
+  adminNewStaffBtn: document.getElementById("adminNewStaffBtn"),
+  adminBulkStaffBtn: document.getElementById("adminBulkStaffBtn"),
   storageStatusHeading: document.getElementById("storageStatusHeading"),
   storageStatusNote: document.getElementById("storageStatusNote"),
   storageStatusPill: document.getElementById("storageStatusPill"),
@@ -158,6 +164,21 @@ const els = {
   courseEditorForm: document.getElementById("courseEditorForm"),
   courseEditorError: document.getElementById("courseEditorError"),
   saveCourseBtn: document.getElementById("saveCourseBtn"),
+
+  // Admin Staff Directory Dialogs
+  staffEditorDialog: document.getElementById("staffEditorDialog"),
+  closeStaffEditor: document.getElementById("closeStaffEditor"),
+  cancelStaffEditor: document.getElementById("cancelStaffEditor"),
+  staffEditorTitle: document.getElementById("staffEditorTitle"),
+  staffEditorForm: document.getElementById("staffEditorForm"),
+  staffEditorError: document.getElementById("staffEditorError"),
+  saveStaffBtn: document.getElementById("saveStaffBtn"),
+  staffBulkDialog: document.getElementById("staffBulkDialog"),
+  closeStaffBulk: document.getElementById("closeStaffBulk"),
+  cancelStaffBulk: document.getElementById("cancelStaffBulk"),
+  staffBulkForm: document.getElementById("staffBulkForm"),
+  staffBulkError: document.getElementById("staffBulkError"),
+  submitStaffBulkBtn: document.getElementById("submitStaffBulkBtn"),
 
   // Admin Materials Manager Dialog
   materialsManagerDialog: document.getElementById("materialsManagerDialog"),
@@ -304,9 +325,16 @@ async function refreshBootstrap() {
     } catch {
       state.adminProgressRows = [];
     }
+    try {
+      const staffData = await apiFetch("/api/admin/staff");
+      state.adminStaffList = staffData.staff || [];
+    } catch {
+      state.adminStaffList = [];
+    }
   } else {
     state.adminRegistrations = [];
     state.adminProgressRows = [];
+    state.adminStaffList = [];
     state.adminViewActive = false;
   }
 
@@ -644,6 +672,9 @@ function renderAdminConsole() {
 
   els.adminTotalRegsCount.textContent = String(state.adminRegistrations.length);
   els.adminTotalProgressCount.textContent = String(state.adminProgressRows.length);
+  if (els.adminTotalStaffCount) {
+    els.adminTotalStaffCount.textContent = String(state.adminStaffList.length);
+  }
 
   // Courses table
   if (state.courses.length === 0) {
@@ -838,6 +869,74 @@ function renderAdminConsole() {
       `
       )
       .join("");
+  }
+
+  // Staff directory table
+  if (els.adminStaffTbody) {
+    if (state.adminStaffList.length === 0) {
+      els.adminStaffTbody.innerHTML = `
+        <tr><td colspan="5">Belum ada kakitangan didaftarkan. Klik <strong>+ Daftar Kakitangan</strong> atau <strong>Import Pukal</strong> untuk menambah senarai rasmi SPD.</td></tr>
+      `;
+    } else {
+      els.adminStaffTbody.innerHTML = state.adminStaffList
+        .map(
+          (s) => `
+          <tr>
+            <td>
+              <div class="cell-primary">${escapeHtml(s.name)}</div>
+              <div class="cell-secondary">ID: <strong>${escapeHtml(s.staffId)}</strong></div>
+            </td>
+            <td>
+              <div class="cell-primary">${escapeHtml(s.dept || "Seksyen Penawanan Data")}</div>
+              <div class="cell-secondary">${escapeHtml(s.email || "Tiada e-mel direkodkan")}</div>
+            </td>
+            <td>
+              ${
+                s.hasPin
+                  ? `<span class="status-badge status-open">Dilindungi PIN</span>`
+                  : `<span class="status-badge status-limited">ID Sahaja</span>`
+              }
+            </td>
+            <td>
+              ${
+                s.active
+                  ? `<span class="status-badge status-open">Aktif</span>`
+                  : `<span class="status-badge status-full">Nyahaktif</span>`
+              }
+            </td>
+            <td class="col-actions">
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  data-admin-staff-action="edit"
+                  data-staff-rec-id="${escapeHtml(s.id)}"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-quiet btn-sm"
+                  data-admin-staff-action="toggle-active"
+                  data-staff-rec-id="${escapeHtml(s.id)}"
+                >
+                  ${s.active ? "Nyahaktif" : "Aktifkan"}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-danger-ghost"
+                  data-admin-staff-action="delete"
+                  data-staff-rec-id="${escapeHtml(s.id)}"
+                >
+                  Padam
+                </button>
+              </div>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
   }
 
   // Re-render materials modal if open
@@ -1273,6 +1372,7 @@ function switchAdminTab(tabName) {
   els.adminTabCourses.hidden = tabName !== "courses";
   els.adminTabParticipants.hidden = tabName !== "participants";
   els.adminTabProgress.hidden = tabName !== "progress";
+  if (els.adminTabStaff) els.adminTabStaff.hidden = tabName !== "staff";
   els.adminTabStorage.hidden = tabName !== "storage";
 }
 
@@ -1282,19 +1382,19 @@ function switchAdminTab(tabName) {
 async function handleStaffLogin(event) {
   event.preventDefault();
   els.staffLoginError.hidden = true;
-  const staffName = document.getElementById("loginStaffName").value.trim();
   const staffId = document.getElementById("loginStaffId").value.trim();
-  const staffEmail = document.getElementById("loginStaffEmail").value.trim();
+  const pin = document.getElementById("loginStaffPin").value;
 
   try {
-    await apiFetch("/api/auth/login", {
+    const res = await apiFetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: "staff", staffName, staffId, staffEmail })
+      body: JSON.stringify({ role: "staff", staffId, pin })
     });
     els.loginDialog.close();
     await refreshBootstrap();
-    showToast(`Selamat datang, ${staffName}.`);
+    const displayName = (res.user && res.user.displayName) || staffId;
+    showToast(`Selamat datang, ${displayName}.`);
     if (state.pendingLearnCourseId) {
       const targetId = state.pendingLearnCourseId;
       state.pendingLearnCourseId = null;
@@ -1303,6 +1403,146 @@ async function handleStaffLogin(event) {
   } catch (err) {
     els.staffLoginError.textContent = err.message;
     els.staffLoginError.hidden = false;
+  }
+}
+
+/* ==========================================================================
+   Admin Staff Directory (Senarai Kakitangan Rasmi SPD)
+   ========================================================================== */
+function openStaffEditorModal(staffObj) {
+  els.staffEditorForm.reset();
+  els.staffEditorError.hidden = true;
+  const isEdit = Boolean(staffObj);
+  els.staffEditorTitle.textContent = isEdit ? "Kemaskini Kakitangan" : "Daftar Kakitangan Baharu";
+  els.saveStaffBtn.textContent = isEdit ? "Simpan Perubahan" : "Daftar Kakitangan";
+  document.getElementById("editStaffRecId").value = isEdit ? staffObj.id : "";
+  document.getElementById("editStaffId").value = isEdit ? staffObj.staffId : "";
+  document.getElementById("editStaffName").value = isEdit ? staffObj.name : "";
+  document.getElementById("editStaffEmail").value = isEdit ? staffObj.email || "" : "";
+  document.getElementById("editStaffDept").value = isEdit
+    ? staffObj.dept || "Seksyen Penawanan Data"
+    : "Seksyen Penawanan Data";
+  document.getElementById("editStaffPin").value = "";
+  document.getElementById("editStaffActive").checked = isEdit ? Boolean(staffObj.active) : true;
+  const clearPinWrap = document.getElementById("editStaffClearPinWrap");
+  const clearPinBox = document.getElementById("editStaffClearPin");
+  const pinLabel = document.getElementById("editStaffPinLabel");
+  if (isEdit && staffObj.hasPin) {
+    clearPinWrap.hidden = false;
+    clearPinBox.checked = false;
+    pinLabel.textContent = "Tukar PIN / Kata Laluan (Biarkan kosong untuk kekalkan PIN sedia ada)";
+  } else {
+    clearPinWrap.hidden = true;
+    clearPinBox.checked = false;
+    pinLabel.textContent = "PIN / Kata Laluan (Pilihan, min 4 aksara)";
+  }
+  els.staffEditorDialog.showModal();
+  document.getElementById("editStaffId").focus();
+}
+
+async function handleSaveStaff(event) {
+  event.preventDefault();
+  els.staffEditorError.hidden = true;
+  const recId = document.getElementById("editStaffRecId").value.trim();
+  const payload = {
+    staffId: document.getElementById("editStaffId").value.trim(),
+    name: document.getElementById("editStaffName").value.trim(),
+    email: document.getElementById("editStaffEmail").value.trim(),
+    dept: document.getElementById("editStaffDept").value.trim(),
+    pin: document.getElementById("editStaffPin").value.trim(),
+    clearPin: document.getElementById("editStaffClearPin").checked,
+    active: document.getElementById("editStaffActive").checked
+  };
+
+  els.saveStaffBtn.disabled = true;
+  try {
+    if (recId) {
+      await apiFetch(`/api/admin/staff/${encodeURIComponent(recId)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      showToast("Maklumat kakitangan telah dikemaskini.");
+    } else {
+      await apiFetch("/api/admin/staff", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      showToast(`Kakitangan ${payload.staffId.toUpperCase()} berjaya didaftarkan.`);
+    }
+    els.staffEditorDialog.close();
+    await refreshBootstrap();
+  } catch (err) {
+    els.staffEditorError.textContent = err.message;
+    els.staffEditorError.hidden = false;
+  } finally {
+    els.saveStaffBtn.disabled = false;
+  }
+}
+
+async function handleToggleStaffActive(recId) {
+  const rec = state.adminStaffList.find((s) => s.id === recId);
+  if (!rec) return;
+  try {
+    await apiFetch(`/api/admin/staff/${encodeURIComponent(recId)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: !rec.active })
+    });
+    await refreshBootstrap();
+    showToast(rec.active ? `Akaun ${rec.staffId} dinyahaktifkan.` : `Akaun ${rec.staffId} diaktifkan semula.`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function handleDeleteStaff(recId) {
+  const rec = state.adminStaffList.find((s) => s.id === recId);
+  if (!rec) return;
+  if (!window.confirm(`Padam kakitangan ${rec.staffId} (${rec.name}) daripada senarai rasmi?`)) {
+    return;
+  }
+  try {
+    await apiFetch(`/api/admin/staff/${encodeURIComponent(recId)}`, { method: "DELETE" });
+    await refreshBootstrap();
+    showToast(`Rekod kakitangan ${rec.staffId} telah dipadam.`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+function openStaffBulkModal() {
+  els.staffBulkForm.reset();
+  els.staffBulkError.hidden = true;
+  document.getElementById("bulkStaffDept").value = "Seksyen Penawanan Data";
+  els.staffBulkDialog.showModal();
+  document.getElementById("bulkStaffLines").focus();
+}
+
+async function handleBulkStaffImport(event) {
+  event.preventDefault();
+  els.staffBulkError.hidden = true;
+  const lines = document.getElementById("bulkStaffLines").value;
+  const defaultDept = document.getElementById("bulkStaffDept").value.trim() || "Seksyen Penawanan Data";
+
+  els.submitStaffBulkBtn.disabled = true;
+  try {
+    const res = await apiFetch("/api/admin/staff/bulk", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lines, defaultDept })
+    });
+    els.staffBulkDialog.close();
+    await refreshBootstrap();
+    showToast(
+      `Import selesai: ${res.added} kakitangan ditambah${res.skipped ? `, ${res.skipped} baris dilangkau` : ""}.`
+    );
+  } catch (err) {
+    els.staffBulkError.textContent = err.message;
+    els.staffBulkError.hidden = false;
+  } finally {
+    els.submitStaffBulkBtn.disabled = false;
   }
 }
 
@@ -2505,6 +2745,40 @@ function initEvents() {
   });
   els.adminGenerateCourseBtn.addEventListener("click", openGenerateCourseModal);
   els.adminNewCourseBtn.addEventListener("click", () => openCourseEditorModal(null));
+  if (els.adminNewStaffBtn) {
+    els.adminNewStaffBtn.addEventListener("click", () => openStaffEditorModal(null));
+  }
+  if (els.adminBulkStaffBtn) {
+    els.adminBulkStaffBtn.addEventListener("click", openStaffBulkModal);
+  }
+  if (els.staffEditorForm) {
+    els.staffEditorForm.addEventListener("submit", handleSaveStaff);
+    els.closeStaffEditor.addEventListener("click", () => els.staffEditorDialog.close());
+    els.cancelStaffEditor.addEventListener("click", () => els.staffEditorDialog.close());
+    bindBackdropClose(els.staffEditorDialog);
+  }
+  if (els.staffBulkForm) {
+    els.staffBulkForm.addEventListener("submit", handleBulkStaffImport);
+    els.closeStaffBulk.addEventListener("click", () => els.staffBulkDialog.close());
+    els.cancelStaffBulk.addEventListener("click", () => els.staffBulkDialog.close());
+    bindBackdropClose(els.staffBulkDialog);
+  }
+  if (els.adminStaffTbody) {
+    els.adminStaffTbody.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-admin-staff-action]");
+      if (!btn) return;
+      const action = btn.dataset.adminStaffAction;
+      const recId = btn.dataset.staffRecId;
+      if (action === "edit") {
+        const rec = state.adminStaffList.find((s) => s.id === recId);
+        if (rec) openStaffEditorModal(rec);
+      } else if (action === "toggle-active") {
+        handleToggleStaffActive(recId);
+      } else if (action === "delete") {
+        handleDeleteStaff(recId);
+      }
+    });
+  }
 
   // Generate Course from Notes Dialog
   els.generateCourseForm.addEventListener("submit", handleGenerateCourseSubmit);

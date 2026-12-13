@@ -773,6 +773,7 @@ def default_data_payload() -> dict[str, Any]:
     return {
         "catalogVersion": CATALOG_VERSION,
         "courses": json.loads(json.dumps(DEFAULT_COURSES)),
+        "staffDirectory": [],
         "registrations": [],
         "learningProgress": {},
         "certificates": [],
@@ -786,6 +787,9 @@ def ensure_catalog_migration(data: dict[str, Any]) -> bool:
     if data.get("catalogVersion") != CATALOG_VERSION:
         data["catalogVersion"] = CATALOG_VERSION
         data["courses"] = json.loads(json.dumps(DEFAULT_COURSES))
+        changed = True
+    if "staffDirectory" not in data:
+        data["staffDirectory"] = []
         changed = True
     if "learningProgress" not in data:
         data["learningProgress"] = {}
