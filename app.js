@@ -2800,6 +2800,7 @@ async function openCertificateModal(certId) {
     const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(verifyUrl)}`;
 
     els.certificateSheet.innerHTML = `
+      <img src="logo-wadahukur.jpg?v=20261213-logo1" alt="Logo WadahUkur" class="cert-logo" />
       <p class="cert-org">WadahUkur Seksyen Penawanan Data &middot; Portal Latihan &amp; Bahan Kursus Dalaman</p>
       <h3 class="cert-title">Sijil Penyertaan Dalaman</h3>
       <p class="cert-label">Dengan ini diperakui bahawa</p>
