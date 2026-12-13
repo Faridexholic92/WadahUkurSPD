@@ -148,9 +148,52 @@ def sanitize_staff_record(rec: dict[str, Any]) -> dict[str, Any]:
         "dept": rec.get("dept", "Seksyen Penawanan Data"),
         "active": bool(rec.get("active", True)),
         "hasPin": bool(rec.get("pinHash")),
+        "mustChangePassword": bool(rec.get("mustChangePassword", False)),
         "createdAt": rec.get("createdAt", ""),
         "updatedAt": rec.get("updatedAt", ""),
     }
+
+
+def generate_staff_id(name: str, existing_ids: set[str]) -> str:
+    """Jana ID kakitangan unik secara automatik berasaskan nama penuh (cth: SPD-AFT01)."""
+    stop_words = {"BIN", "BINTI", "BT", "B", "AL", "AP", "AK", "ANAK", "HJ", "HJH", "HAJI", "HAJAH", "DR", "EN", "PN", "CIK"}
+    raw_tokens = re.findall(r"[A-Za-z]+", (name or "").upper())
+    tokens = [tok for tok in raw_tokens if tok not in stop_words] or raw_tokens
+
+    if len(tokens) >= 3:
+        code = (tokens[0][0] + tokens[1][0] + tokens[2][0])[:3]
+    elif len(tokens) == 2:
+        code = (tokens[0][:2] + tokens[1][0])[:3]
+    elif len(tokens) == 1:
+        code = tokens[0][:3]
+    else:
+        code = "STF"
+
+    code = code.ljust(3, "X")
+    seq = 1
+    while True:
+        candidate = f"SPD-{code}{seq:02d}"
+        if candidate not in existing_ids:
+            return candidate
+        seq += 1
+
+
+def generate_temp_password() -> str:
+    """Jana kata laluan sementara rawak yang mudah dibaca (cth: WU-7K4M)."""
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    suffix = "".join(secrets.choice(alphabet) for _ in range(4))
+    return f"WU-{suffix}"
+
+
+def update_session_user(token: Optional[str], updates: dict[str, Any]) -> Optional[dict[str, Any]]:
+    if not token:
+        return None
+    with SESSIONS_LOCK:
+        entry = SESSIONS.get(token)
+        if not entry:
+            return None
+        entry["user"].update(updates)
+        return dict(entry["user"])
 
 
 def create_session(user_info: dict[str, Any]) -> str:
@@ -640,6 +683,10 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             self._handle_logout()
             return
 
+        if path == "/api/auth/change-password":
+            self._handle_change_password()
+            return
+
         if path == "/api/admin/generate-course":
             if not self._require_admin():
                 return
@@ -656,6 +703,13 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             if not self._require_admin():
                 return
             self._handle_admin_bulk_staff()
+            return
+
+        admin_staff_reset_match = re.match(r"^/api/admin/staff/([A-Za-z0-9_-]+)/reset-password$", path)
+        if admin_staff_reset_match:
+            if not self._require_admin():
+                return
+            self._handle_admin_reset_staff_password(admin_staff_reset_match.group(1))
             return
 
         if path == "/api/courses":
@@ -781,6 +835,13 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             staff_id_upper = user.get("staffId", "").upper()
             my_regs = [r for r in all_regs if r.get("staffId", "").upper() == staff_id_upper]
             my_certs = [c for c in all_certs if c.get("learnerKey") == learner_key]
+            staff_rec = next(
+                (s for s in data.get("staffDirectory", []) if str(s.get("staffId", "")).strip().upper() == staff_id_upper),
+                None,
+            )
+            if staff_rec is not None:
+                user = dict(user)
+                user["mustChangePassword"] = bool(staff_rec.get("mustChangePassword", False))
         else:
             my_regs = []
             my_certs = []
@@ -910,6 +971,7 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
                 "staffId": staff_rec.get("staffId", staff_id),
                 "staffEmail": staff_rec.get("email", ""),
                 "staffDept": staff_rec.get("dept", "Seksyen Penawanan Data"),
+                "mustChangePassword": bool(staff_rec.get("mustChangePassword", False)),
             }
         else:
             self._send_json(400, {"error": "Peranan log masuk tidak sah."})
@@ -923,6 +985,69 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         delete_session(self._get_cookie_token())
         cookie_header = self._build_session_cookie("", 0)
         self._send_json(200, {"ok": True}, extra_headers={"Set-Cookie": cookie_header})
+
+    def _handle_change_password(self) -> None:
+        user = self._require_user()
+        if not user:
+            return
+        if user.get("role") != "staff":
+            self._send_json(400, {"error": "Fungsi tukar kata laluan ini adalah untuk akaun Kakitangan."})
+            return
+
+        body = self._read_json()
+        if body is None:
+            return
+
+        current_password = str(body.get("currentPassword", "")).strip()
+        new_password = str(body.get("newPassword", "")).strip()
+        confirm_password = str(body.get("confirmPassword", "")).strip()
+
+        if len(new_password) < 6:
+            self._send_json(400, {"error": "Kata laluan baharu mestilah sekurang-kurangnya 6 aksara."})
+            return
+        if new_password != confirm_password:
+            self._send_json(400, {"error": "Pengesahan kata laluan baharu tidak sepadan."})
+            return
+
+        staff_id_upper = str(user.get("staffId", "")).strip().upper()
+        error_holder: dict[str, Any] = {}
+
+        def mutate(data: dict[str, Any]) -> None:
+            directory = data.setdefault("staffDirectory", [])
+            target = next(
+                (s for s in directory if str(s.get("staffId", "")).strip().upper() == staff_id_upper),
+                None,
+            )
+            if not target:
+                error_holder["status"] = 404
+                error_holder["error"] = "Akaun kakitangan tidak dijumpai dalam senarai rasmi."
+                return
+
+            stored_hash = str(target.get("pinHash", ""))
+            if stored_hash:
+                if not current_password or not verify_pin(current_password, stored_hash):
+                    error_holder["status"] = 401
+                    error_holder["error"] = "Kata laluan semasa / sementara tidak sah."
+                    return
+                if verify_pin(new_password, stored_hash):
+                    error_holder["status"] = 400
+                    error_holder["error"] = "Kata laluan baharu mestilah berbeza daripada kata laluan sementara."
+                    return
+
+            target["pinHash"] = hash_pin(new_password)
+            target["mustChangePassword"] = False
+            target["updatedAt"] = datetime.now(timezone.utc).isoformat()
+
+        STORAGE.mutate_data(mutate)
+        if "error" in error_holder:
+            self._send_json(error_holder["status"], {"error": error_holder["error"]})
+            return
+
+        updated_user = update_session_user(self._get_cookie_token(), {"mustChangePassword": False}) or {
+            **user,
+            "mustChangePassword": False,
+        }
+        self._send_json(200, {"ok": True, "user": updated_user})
 
     def _handle_generate_course(self) -> None:
         """Jana kursus pembacaan + kuiz secara automatik daripada fail nota (.docx/.txt/.md) atau teks tampalan."""
@@ -2081,24 +2206,24 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         if body is None:
             return
 
-        staff_id = str(body.get("staffId", "")).strip().upper()
+        requested_staff_id = str(body.get("staffId", "")).strip().upper()
         name = str(body.get("name", "")).strip()
         email = str(body.get("email", "")).strip()
         dept = str(body.get("dept", "")).strip() or "Seksyen Penawanan Data"
         pin = str(body.get("pin", "")).strip()
         active = bool(body.get("active", True))
 
-        if len(staff_id) < 2 or not re.match(r"^[A-Z0-9._/-]+$", staff_id):
-            self._send_json(400, {"error": "ID Kakitangan tidak sah (gunakan huruf, nombor, atau tanda - / _)."})
-            return
         if len(name) < 2:
             self._send_json(400, {"error": "Nama penuh kakitangan diperlukan."})
+            return
+        if requested_staff_id and (len(requested_staff_id) < 2 or not re.match(r"^[A-Z0-9._/-]+$", requested_staff_id)):
+            self._send_json(400, {"error": "ID Kakitangan tidak sah (gunakan huruf, nombor, atau tanda - / _)."})
             return
         if email and not is_valid_email(email):
             self._send_json(400, {"error": "Format e-mel kakitangan tidak sah."})
             return
         if pin and len(pin) < 4:
-            self._send_json(400, {"error": "PIN / Kata Laluan mestilah sekurang-kurangnya 4 aksara (atau biarkan kosong)."})
+            self._send_json(400, {"error": "Kata laluan mestilah sekurang-kurangnya 4 aksara (atau biarkan kosong untuk jana automatik)."})
             return
 
         error_holder: dict[str, Any] = {}
@@ -2106,30 +2231,47 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
 
         def mutate(data: dict[str, Any]) -> None:
             directory = data.setdefault("staffDirectory", [])
-            if any(str(s.get("staffId", "")).strip().upper() == staff_id for s in directory):
-                error_holder["status"] = 409
-                error_holder["error"] = f"ID Kakitangan {staff_id} sudah wujud dalam senarai."
-                return
+            existing_ids = {str(s.get("staffId", "")).strip().upper() for s in directory}
+            if requested_staff_id:
+                if requested_staff_id in existing_ids:
+                    error_holder["status"] = 409
+                    error_holder["error"] = f"ID Kakitangan {requested_staff_id} sudah wujud dalam senarai."
+                    return
+                final_staff_id = requested_staff_id
+            else:
+                final_staff_id = generate_staff_id(name, existing_ids)
+
+            temp_password = pin if pin else generate_temp_password()
+            must_change = bool(body.get("mustChangePassword", True))
+
             now_iso = datetime.now(timezone.utc).isoformat()
             rec = {
                 "id": f"stf-{uuid.uuid4().hex[:8]}",
-                "staffId": staff_id,
+                "staffId": final_staff_id,
                 "name": name,
                 "email": email,
                 "dept": dept,
                 "active": active,
-                "pinHash": hash_pin(pin) if pin else "",
+                "pinHash": hash_pin(temp_password),
+                "mustChangePassword": must_change,
                 "createdAt": now_iso,
                 "updatedAt": now_iso,
             }
             directory.append(rec)
             created_holder["staff"] = sanitize_staff_record(rec)
+            created_holder["tempPassword"] = temp_password
 
         STORAGE.mutate_data(mutate)
         if "error" in error_holder:
             self._send_json(error_holder["status"], {"error": error_holder["error"]})
             return
-        self._send_json(201, {"staff": created_holder["staff"]})
+        self._send_json(
+            201,
+            {
+                "staff": created_holder["staff"],
+                "tempPassword": created_holder["tempPassword"],
+            },
+        )
 
     def _handle_admin_bulk_staff(self) -> None:
         body = self._read_json()
@@ -2139,39 +2281,67 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         raw_text = str(body.get("lines", "")).strip()
         default_dept = str(body.get("defaultDept", "")).strip() or "Seksyen Penawanan Data"
         if not raw_text:
-            self._send_json(400, {"error": "Sila tampal sekurang-kurangnya satu baris maklumat kakitangan."})
+            self._send_json(400, {"error": "Sila tampal sekurang-kurangnya satu baris nama kakitangan."})
             return
 
         parsed_rows: list[dict[str, str]] = []
         skipped_invalid = 0
+        header_tokens = {"ID", "ID KAKITANGAN", "NO STAF", "NO. STAF", "STAFF ID", "STAFFID", "NAMA", "NAMA PENUH", "NAME", "FULL NAME"}
+
         for raw_line in raw_text.splitlines():
             line = raw_line.strip()
             if not line:
                 continue
             if "\t" in line:
-                parts = [p.strip() for p in line.split("\t")]
+                parts = [p.strip() for p in line.split("\t") if p.strip() != ""]
             elif ";" in line:
                 parts = [p.strip() for p in line.split(";")]
-            else:
+            elif "," in line:
                 parts = [p.strip() for p in line.split(",")]
+            else:
+                parts = [line]
 
-            if len(parts) < 2:
-                skipped_invalid += 1
+            if not parts:
                 continue
 
-            sid = parts[0].upper()
-            name = parts[1]
-            # Langkau baris tajuk (header) jika ada
-            if sid in {"ID", "ID KAKITANGAN", "NO STAF", "NO. STAF", "STAFF ID", "STAFFID"}:
+            first_upper = parts[0].upper()
+            if first_upper in header_tokens:
                 continue
 
-            email = parts[2] if len(parts) >= 3 else ""
-            pin = parts[3] if len(parts) >= 4 else ""
-            if len(sid) < 2 or not re.match(r"^[A-Z0-9._/-]+$", sid) or len(name) < 2:
+            sid = ""
+            name = ""
+            email = ""
+            pin = ""
+
+            if len(parts) == 1:
+                # Hanya nama penuh -> ID & kata laluan dijana automatik
+                name = parts[0]
+            elif len(parts) == 2:
+                # Sama ada (Nama, E-mel) atau (ID, Nama)
+                if "@" in parts[1] and is_valid_email(parts[1]):
+                    name = parts[0]
+                    email = parts[1]
+                elif re.match(r"^[A-Z0-9._/-]+$", first_upper) and " " not in parts[0] and len(parts[0]) >= 2:
+                    sid = first_upper
+                    name = parts[1]
+                else:
+                    name = parts[0]
+            else:
+                # 3+ kolum: semak sama ada kolum 1 ialah ID atau Nama
+                if re.match(r"^[A-Z0-9._/-]+$", first_upper) and " " not in parts[0] and len(parts[0]) >= 2:
+                    sid = first_upper
+                    name = parts[1]
+                    email = parts[2] if len(parts) >= 3 else ""
+                    pin = parts[3] if len(parts) >= 4 else ""
+                else:
+                    name = parts[0]
+                    email = parts[1] if is_valid_email(parts[1]) else ""
+                    pin = parts[2] if len(parts) >= 3 else ""
+
+            if len(name) < 2:
                 skipped_invalid += 1
                 continue
             if email and not is_valid_email(email):
-                # Jika kolum ke-3 bukan e-mel tetapi kelihatan seperti PIN dan kolum ke-4 kosong
                 if not pin and len(email) >= 4 and "@" not in email:
                     pin = email
                     email = ""
@@ -2185,11 +2355,11 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
         if not parsed_rows:
             self._send_json(
                 400,
-                {"error": "Tiada baris kakitangan yang sah dijumpai. Gunakan format: ID, Nama Penuh, E-mel (pilihan), PIN (pilihan)."},
+                {"error": "Tiada baris kakitangan yang sah dijumpai. Tampal senarai Nama Penuh (satu nama setiap baris) atau Nama, E-mel."},
             )
             return
 
-        result_holder: dict[str, Any] = {"added": 0, "skipped": skipped_invalid}
+        result_holder: dict[str, Any] = {"added": 0, "skipped": skipped_invalid, "created": []}
 
         def mutate(data: dict[str, Any]) -> None:
             directory = data.setdefault("staffDirectory", [])
@@ -2197,31 +2367,68 @@ class PortalRequestHandler(BaseHTTPRequestHandler):
             now_iso = datetime.now(timezone.utc).isoformat()
             added_count = 0
             dup_count = 0
+            created_creds: list[dict[str, str]] = []
             for row in parsed_rows:
-                if row["staffId"] in existing_ids:
+                final_sid = row["staffId"] or generate_staff_id(row["name"], existing_ids)
+                if final_sid in existing_ids:
                     dup_count += 1
                     continue
-                existing_ids.add(row["staffId"])
+                existing_ids.add(final_sid)
+                temp_pw = row["pin"] if row["pin"] else generate_temp_password()
                 directory.append(
                     {
                         "id": f"stf-{uuid.uuid4().hex[:8]}",
-                        "staffId": row["staffId"],
+                        "staffId": final_sid,
                         "name": row["name"],
                         "email": row["email"],
                         "dept": default_dept,
                         "active": True,
-                        "pinHash": hash_pin(row["pin"]) if row["pin"] else "",
+                        "pinHash": hash_pin(temp_pw),
+                        "mustChangePassword": True,
                         "createdAt": now_iso,
                         "updatedAt": now_iso,
+                    }
+                )
+                created_creds.append(
+                    {
+                        "staffId": final_sid,
+                        "name": row["name"],
+                        "email": row["email"],
+                        "tempPassword": temp_pw,
                     }
                 )
                 added_count += 1
             result_holder["added"] = added_count
             result_holder["skipped"] = skipped_invalid + dup_count
             result_holder["total"] = len(directory)
+            result_holder["created"] = created_creds
 
         STORAGE.mutate_data(mutate)
         self._send_json(201, result_holder)
+
+    def _handle_admin_reset_staff_password(self, staff_rec_id: str) -> None:
+        error_holder: dict[str, Any] = {}
+        result_holder: dict[str, Any] = {}
+
+        def mutate(data: dict[str, Any]) -> None:
+            directory = data.setdefault("staffDirectory", [])
+            target = next((s for s in directory if s.get("id") == staff_rec_id), None)
+            if not target:
+                error_holder["status"] = 404
+                error_holder["error"] = "Rekod kakitangan tidak dijumpai."
+                return
+            temp_pw = generate_temp_password()
+            target["pinHash"] = hash_pin(temp_pw)
+            target["mustChangePassword"] = True
+            target["updatedAt"] = datetime.now(timezone.utc).isoformat()
+            result_holder["staff"] = sanitize_staff_record(target)
+            result_holder["tempPassword"] = temp_pw
+
+        STORAGE.mutate_data(mutate)
+        if "error" in error_holder:
+            self._send_json(error_holder["status"], {"error": error_holder["error"]})
+            return
+        self._send_json(200, result_holder)
 
     def _handle_admin_update_staff(self, staff_rec_id: str) -> None:
         body = self._read_json()

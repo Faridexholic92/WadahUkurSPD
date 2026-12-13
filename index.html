@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261213-lang1" />
+  <link rel="stylesheet" href="styles.css?v=20261213-autopw1" />
 </head>
 <body>
   <a class="skip-link" href="#katalog">Langkau ke katalog kursus</a>
@@ -1105,12 +1105,12 @@
       <form id="staffEditorForm" novalidate>
         <input type="hidden" id="editStaffRecId" />
         <div class="form-field">
-          <label for="editStaffId">ID Kakitangan <span aria-hidden="true">*</span></label>
-          <input type="text" id="editStaffId" required placeholder="Contoh: SPD-001" />
-        </div>
-        <div class="form-field">
           <label for="editStaffName">Nama Penuh <span aria-hidden="true">*</span></label>
           <input type="text" id="editStaffName" required placeholder="Contoh: Ahmad Farid bin Tasim" />
+        </div>
+        <div class="form-field">
+          <label for="editStaffId" id="editStaffIdLabel">ID Kakitangan (Auto-jana ikut nama jika dikosongkan)</label>
+          <input type="text" id="editStaffId" placeholder="Biarkan kosong untuk jana automatik (cth: SPD-AFT01)" />
         </div>
         <div class="form-field">
           <label for="editStaffEmail">E-mel Rasmi (Pilihan)</label>
@@ -1121,12 +1121,12 @@
           <input type="text" id="editStaffDept" value="Seksyen Penawanan Data" placeholder="Seksyen Penawanan Data" />
         </div>
         <div class="form-field">
-          <label for="editStaffPin" id="editStaffPinLabel">PIN / Kata Laluan (Pilihan, min 4 aksara)</label>
-          <input type="password" id="editStaffPin" autocomplete="new-password" placeholder="Biarkan kosong jika tidak perlu PIN" />
+          <label for="editStaffPin" id="editStaffPinLabel">Kata Laluan Sementara (Auto-jana jika dikosongkan)</label>
+          <input type="password" id="editStaffPin" autocomplete="new-password" placeholder="Biarkan kosong untuk jana kata laluan sementara automatik" />
         </div>
         <div class="form-field checkbox-field" id="editStaffClearPinWrap" hidden>
           <input type="checkbox" id="editStaffClearPin" />
-          <label for="editStaffClearPin">Padam PIN sedia ada (benarkan log masuk guna ID sahaja)</label>
+          <label for="editStaffClearPin">Padam kata laluan sedia ada</label>
         </div>
         <div class="form-field checkbox-field">
           <input type="checkbox" id="editStaffActive" checked />
@@ -1135,7 +1135,7 @@
         <div class="form-alert" id="staffEditorError" role="alert" hidden></div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" id="cancelStaffEditor">Batal</button>
-          <button type="submit" class="btn btn-primary" id="saveStaffBtn">Simpan Kakitangan</button>
+          <button type="submit" class="btn btn-primary" id="saveStaffBtn">Daftar &amp; Jana Kredensial</button>
         </div>
       </form>
     </div>
@@ -1153,21 +1153,87 @@
       </div>
       <form id="staffBulkForm" novalidate>
         <div class="demo-cred-note">
-          Tampal satu kakitangan setiap baris (pisahkan dengan koma atau salin terus daripada Excel):<br />
-          <code>ID Kakitangan, Nama Penuh, E-mel (pilihan), PIN (pilihan)</code>
+          Tampal <strong>Nama Penuh</strong> sahaja (satu nama setiap baris) — sistem akan <strong>jana automatik ID Kakitangan &amp; Kata Laluan Sementara</strong> untuk setiap orang!<br />
+          Format disokong: <code>Nama Penuh</code> atau <code>Nama Penuh, E-mel</code> atau <code>ID, Nama Penuh, E-mel</code>
         </div>
         <div class="form-field">
           <label for="bulkStaffDept">Seksyen / Unit Lalai</label>
           <input type="text" id="bulkStaffDept" value="Seksyen Penawanan Data" />
         </div>
         <div class="form-field">
-          <label for="bulkStaffLines">Senarai Kakitangan <span aria-hidden="true">*</span></label>
-          <textarea id="bulkStaffLines" rows="8" required placeholder="SPD-001, Ahmad Farid bin Tasim, farid@jupem.gov.my, 1234&#10;SPD-002, Siti Nurhaliza binti Ali, siti@jupem.gov.my, 5678&#10;SPD-003, Mohd Hafiz bin Roslan"></textarea>
+          <label for="bulkStaffLines">Senarai Nama Kakitangan <span aria-hidden="true">*</span></label>
+          <textarea id="bulkStaffLines" rows="8" required placeholder="Ahmad Farid bin Tasim&#10;Siti Nurhaliza binti Ali, siti@jupem.gov.my&#10;Mohd Hafiz bin Roslan"></textarea>
         </div>
         <div class="form-alert" id="staffBulkError" role="alert" hidden></div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" id="cancelStaffBulk">Batal</button>
-          <button type="submit" class="btn btn-primary" id="submitStaffBulkBtn">Import Sekarang</button>
+          <button type="submit" class="btn btn-primary" id="submitStaffBulkBtn">Import &amp; Jana Kredensial</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- 15. Admin: Generated Staff Credentials Modal -->
+  <dialog class="modal" id="staffCredentialsDialog" aria-labelledby="staffCredentialsTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Kredensial Log Masuk Sementara</p>
+          <h2 id="staffCredentialsTitle">ID &amp; Kata Laluan Sementara Dijana</h2>
+        </div>
+        <button type="button" class="icon-close" id="closeStaffCredentials" aria-label="Tutup kredensial">&times;</button>
+      </div>
+      <div class="demo-cred-note">
+        Sila salin dan serahkan maklumat di bawah kepada kakitangan terlibat. Mereka akan <strong>diminta menukar kata laluan baharu secara wajib</strong> semasa log masuk kali pertama.
+      </div>
+      <div class="table-wrap" style="max-height: 320px; overflow-y: auto; margin-top: 0.75rem;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Nama Kakitangan</th>
+              <th>ID Kakitangan</th>
+              <th>Kata Laluan Sementara</th>
+            </tr>
+          </thead>
+          <tbody id="staffCredentialsTbody"></tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="copyStaffCredentialsBtn">Salin Semua Kredensial</button>
+        <button type="button" class="btn btn-primary" id="doneStaffCredentialsBtn">Selesai</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 16. Staff: Mandatory First-Time Password Change Modal -->
+  <dialog class="modal modal-sm" id="changePasswordDialog" aria-labelledby="changePasswordTitle">
+    <div class="modal-surface">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow" data-i18n="changepw.eyebrow">Keselamatan Akaun</p>
+          <h2 id="changePasswordTitle" data-i18n="changepw.title">Tukar Kata Laluan Baharu</h2>
+        </div>
+      </div>
+      <div class="demo-cred-note" data-i18n="changepw.notice">
+        Anda sedang menggunakan kata laluan sementara. Sila tetapkan kata laluan peribadi baharu (sekurang-kurangnya 6 aksara) sebelum meneruskan ke portal.
+      </div>
+      <form id="changePasswordForm" novalidate>
+        <div class="form-field">
+          <label for="cpCurrentPassword" data-i18n="changepw.currentLabel">Kata Laluan Sementara / Semasa *</label>
+          <input type="password" id="cpCurrentPassword" required autocomplete="current-password" />
+        </div>
+        <div class="form-field">
+          <label for="cpNewPassword" data-i18n="changepw.newLabel">Kata Laluan Baharu (min 6 aksara) *</label>
+          <input type="password" id="cpNewPassword" required autocomplete="new-password" minlength="6" />
+        </div>
+        <div class="form-field">
+          <label for="cpConfirmPassword" data-i18n="changepw.confirmLabel">Sahkan Kata Laluan Baharu *</label>
+          <input type="password" id="cpConfirmPassword" required autocomplete="new-password" minlength="6" />
+        </div>
+        <div class="form-alert" id="changePasswordError" role="alert" hidden></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cpLogoutBtn" data-i18n="nav.logout">Log Keluar</button>
+          <button type="submit" class="btn btn-primary" id="cpSubmitBtn" data-i18n="changepw.submit">Simpan Kata Laluan Baharu</button>
         </div>
       </form>
     </div>
@@ -1192,6 +1258,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="app.js?v=20261213-lang1" defer></script>
+  <script src="app.js?v=20261213-autopw1" defer></script>
 </body>
 </html>

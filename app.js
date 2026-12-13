@@ -107,7 +107,14 @@ const I18N = {
     "cookie.text": "Portal ini menggunakan kuki sesi wajib (akademi_session) untuk log masuk, pemasa bacaan 60 saat, dan sijil anda.",
     "cookie.readMore": "Baca Penafian & Privasi",
     "cookie.essential": "Kuki Wajib Sahaja",
-    "cookie.accept": "Terima & Teruskan"
+    "cookie.accept": "Terima & Teruskan",
+    "changepw.eyebrow": "Keselamatan Akaun",
+    "changepw.title": "Tukar Kata Laluan Baharu",
+    "changepw.notice": "Anda sedang menggunakan kata laluan sementara. Sila tetapkan kata laluan peribadi baharu (sekurang-kurangnya 6 aksara) sebelum meneruskan ke portal.",
+    "changepw.currentLabel": "Kata Laluan Sementara / Semasa *",
+    "changepw.newLabel": "Kata Laluan Baharu (min 6 aksara) *",
+    "changepw.confirmLabel": "Sahkan Kata Laluan Baharu *",
+    "changepw.submit": "Simpan Kata Laluan Baharu"
   },
   en: {
     "nav.section": "Learning Space",
@@ -212,7 +219,14 @@ const I18N = {
     "cookie.text": "This portal uses an essential session cookie (akademi_session) for login, the 60-second reading timer, and your certificates.",
     "cookie.readMore": "Read Disclaimer & Privacy",
     "cookie.essential": "Essential Only",
-    "cookie.accept": "Accept & Continue"
+    "cookie.accept": "Accept & Continue",
+    "changepw.eyebrow": "Account Security",
+    "changepw.title": "Set New Password",
+    "changepw.notice": "You are using a temporary password. Please set your own new password (at least 6 characters) before continuing to the portal.",
+    "changepw.currentLabel": "Temporary / Current Password *",
+    "changepw.newLabel": "New Password (min 6 characters) *",
+    "changepw.confirmLabel": "Confirm New Password *",
+    "changepw.submit": "Save New Password"
   }
 };
 
@@ -241,6 +255,7 @@ const state = {
   adminRegFilterCourse: "semua",
   adminProgressRows: [],
   adminStaffList: [],
+  lastGeneratedCredentials: [],
   adminProgStatusFilter: "semua",
   adminProgCourseFilter: "semua",
   activeMaterialsCourseId: null,
@@ -402,6 +417,16 @@ const els = {
   staffBulkForm: document.getElementById("staffBulkForm"),
   staffBulkError: document.getElementById("staffBulkError"),
   submitStaffBulkBtn: document.getElementById("submitStaffBulkBtn"),
+  staffCredentialsDialog: document.getElementById("staffCredentialsDialog"),
+  closeStaffCredentials: document.getElementById("closeStaffCredentials"),
+  doneStaffCredentialsBtn: document.getElementById("doneStaffCredentialsBtn"),
+  copyStaffCredentialsBtn: document.getElementById("copyStaffCredentialsBtn"),
+  staffCredentialsTbody: document.getElementById("staffCredentialsTbody"),
+  changePasswordDialog: document.getElementById("changePasswordDialog"),
+  changePasswordForm: document.getElementById("changePasswordForm"),
+  changePasswordError: document.getElementById("changePasswordError"),
+  cpLogoutBtn: document.getElementById("cpLogoutBtn"),
+  cpSubmitBtn: document.getElementById("cpSubmitBtn"),
 
   // Admin Materials Manager Dialog
   materialsManagerDialog: document.getElementById("materialsManagerDialog"),
@@ -562,6 +587,10 @@ async function refreshBootstrap() {
   }
 
   renderAll();
+
+  if (state.user && state.user.role === "staff" && state.user.mustChangePassword) {
+    openChangePasswordModal();
+  }
 }
 
 function isRegisteredByCurrentStaff(courseId) {
@@ -1196,9 +1225,11 @@ function renderAdminConsole() {
             </td>
             <td>
               ${
-                s.hasPin
-                  ? `<span class="status-badge status-open">Dilindungi PIN</span>`
-                  : `<span class="status-badge status-limited">ID Sahaja</span>`
+                s.mustChangePassword
+                  ? `<span class="status-badge status-limited">Sementara (Wajib Tukar)</span>`
+                  : s.hasPin
+                    ? `<span class="status-badge status-open">Kata Laluan Peribadi</span>`
+                    : `<span class="status-badge status-limited">ID Sahaja</span>`
               }
             </td>
             <td>
@@ -1210,6 +1241,14 @@ function renderAdminConsole() {
             </td>
             <td class="col-actions">
               <div class="row-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  data-admin-staff-action="reset-password"
+                  data-staff-rec-id="${escapeHtml(s.id)}"
+                >
+                  Reset PW
+                </button>
                 <button
                   type="button"
                   class="btn btn-secondary btn-sm"
@@ -1704,7 +1743,16 @@ async function handleStaffLogin(event) {
     els.loginDialog.close();
     await refreshBootstrap();
     const displayName = (res.user && res.user.displayName) || staffId;
-    showToast(`Selamat datang, ${displayName}.`);
+    if (res.user && res.user.mustChangePassword) {
+      showToast(
+        isEn()
+          ? `Welcome, ${displayName}. Please set your new password.`
+          : `Selamat datang, ${displayName}. Sila tukar kata laluan baharu anda.`
+      );
+      openChangePasswordModal();
+      return;
+    }
+    showToast(isEn() ? `Welcome, ${displayName}.` : `Selamat datang, ${displayName}.`);
     if (state.pendingLearnCourseId) {
       const targetId = state.pendingLearnCourseId;
       state.pendingLearnCourseId = null;
@@ -1724,7 +1772,7 @@ function openStaffEditorModal(staffObj) {
   els.staffEditorError.hidden = true;
   const isEdit = Boolean(staffObj);
   els.staffEditorTitle.textContent = isEdit ? "Kemaskini Kakitangan" : "Daftar Kakitangan Baharu";
-  els.saveStaffBtn.textContent = isEdit ? "Simpan Perubahan" : "Daftar Kakitangan";
+  els.saveStaffBtn.textContent = isEdit ? "Simpan Perubahan" : "Daftar & Jana Kredensial";
   document.getElementById("editStaffRecId").value = isEdit ? staffObj.id : "";
   document.getElementById("editStaffId").value = isEdit ? staffObj.staffId : "";
   document.getElementById("editStaffName").value = isEdit ? staffObj.name : "";
@@ -1740,14 +1788,31 @@ function openStaffEditorModal(staffObj) {
   if (isEdit && staffObj.hasPin) {
     clearPinWrap.hidden = false;
     clearPinBox.checked = false;
-    pinLabel.textContent = "Tukar PIN / Kata Laluan (Biarkan kosong untuk kekalkan PIN sedia ada)";
+    pinLabel.textContent = "Tukar Kata Laluan (Biarkan kosong untuk kekalkan kata laluan sedia ada)";
   } else {
     clearPinWrap.hidden = true;
     clearPinBox.checked = false;
-    pinLabel.textContent = "PIN / Kata Laluan (Pilihan, min 4 aksara)";
+    pinLabel.textContent = "Kata Laluan Sementara (Auto-jana jika dikosongkan)";
   }
   els.staffEditorDialog.showModal();
-  document.getElementById("editStaffId").focus();
+  document.getElementById("editStaffName").focus();
+}
+
+function openStaffCredentialsModal(rows) {
+  if (!rows || rows.length === 0 || !els.staffCredentialsDialog) return;
+  state.lastGeneratedCredentials = rows;
+  els.staffCredentialsTbody.innerHTML = rows
+    .map(
+      (r) => `
+      <tr>
+        <td><div class="cell-primary">${escapeHtml(r.name)}</div></td>
+        <td><code>${escapeHtml(r.staffId)}</code></td>
+        <td><strong><code>${escapeHtml(r.tempPassword)}</code></strong></td>
+      </tr>
+    `
+    )
+    .join("");
+  els.staffCredentialsDialog.showModal();
 }
 
 async function handleSaveStaff(event) {
@@ -1766,6 +1831,7 @@ async function handleSaveStaff(event) {
 
   els.saveStaffBtn.disabled = true;
   try {
+    let createdCred = null;
     if (recId) {
       await apiFetch(`/api/admin/staff/${encodeURIComponent(recId)}`, {
         method: "PUT",
@@ -1774,20 +1840,103 @@ async function handleSaveStaff(event) {
       });
       showToast("Maklumat kakitangan telah dikemaskini.");
     } else {
-      await apiFetch("/api/admin/staff", {
+      const res = await apiFetch("/api/admin/staff", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      showToast(`Kakitangan ${payload.staffId.toUpperCase()} berjaya didaftarkan.`);
+      const finalId = (res.staff && res.staff.staffId) || payload.staffId;
+      showToast(`Kakitangan ${finalId} berjaya didaftarkan.`);
+      if (res.staff && res.tempPassword) {
+        createdCred = {
+          name: res.staff.name,
+          staffId: res.staff.staffId,
+          tempPassword: res.tempPassword
+        };
+      }
     }
     els.staffEditorDialog.close();
     await refreshBootstrap();
+    if (createdCred) {
+      openStaffCredentialsModal([createdCred]);
+    }
   } catch (err) {
     els.staffEditorError.textContent = err.message;
     els.staffEditorError.hidden = false;
   } finally {
     els.saveStaffBtn.disabled = false;
+  }
+}
+
+async function handleResetStaffPassword(recId) {
+  const rec = state.adminStaffList.find((s) => s.id === recId);
+  if (!rec) return;
+  if (!window.confirm(`Jana semula kata laluan sementara untuk ${rec.name} (${rec.staffId})?`)) {
+    return;
+  }
+  try {
+    const res = await apiFetch(`/api/admin/staff/${encodeURIComponent(recId)}/reset-password`, {
+      method: "POST"
+    });
+    await refreshBootstrap();
+    if (res.staff && res.tempPassword) {
+      openStaffCredentialsModal([
+        {
+          name: res.staff.name,
+          staffId: res.staff.staffId,
+          tempPassword: res.tempPassword
+        }
+      ]);
+    }
+    showToast(`Kata laluan sementara baharu dijana untuk ${rec.staffId}.`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+function openChangePasswordModal() {
+  if (!els.changePasswordDialog || els.changePasswordDialog.open) return;
+  els.changePasswordForm.reset();
+  els.changePasswordError.hidden = true;
+  els.changePasswordDialog.showModal();
+  const currInput = document.getElementById("cpCurrentPassword");
+  if (currInput) currInput.focus();
+}
+
+async function handleChangePasswordSubmit(event) {
+  event.preventDefault();
+  els.changePasswordError.hidden = true;
+  const currentPassword = document.getElementById("cpCurrentPassword").value;
+  const newPassword = document.getElementById("cpNewPassword").value;
+  const confirmPassword = document.getElementById("cpConfirmPassword").value;
+
+  els.cpSubmitBtn.disabled = true;
+  try {
+    await apiFetch("/api/auth/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+    });
+    if (state.user) {
+      state.user.mustChangePassword = false;
+    }
+    els.changePasswordDialog.close();
+    await refreshBootstrap();
+    showToast(
+      isEn()
+        ? "New password saved successfully. Welcome to the portal!"
+        : "Kata laluan baharu berjaya disimpan. Selamat datang ke portal!"
+    );
+    if (state.pendingLearnCourseId) {
+      const targetId = state.pendingLearnCourseId;
+      state.pendingLearnCourseId = null;
+      openLearningModal(targetId);
+    }
+  } catch (err) {
+    els.changePasswordError.textContent = err.message;
+    els.changePasswordError.hidden = false;
+  } finally {
+    els.cpSubmitBtn.disabled = false;
   }
 }
 
@@ -1848,6 +1997,9 @@ async function handleBulkStaffImport(event) {
     showToast(
       `Import selesai: ${res.added} kakitangan ditambah${res.skipped ? `, ${res.skipped} baris dilangkau` : ""}.`
     );
+    if (Array.isArray(res.created) && res.created.length > 0) {
+      openStaffCredentialsModal(res.created);
+    }
   } catch (err) {
     els.staffBulkError.textContent = err.message;
     els.staffBulkError.hidden = false;
@@ -3079,13 +3231,44 @@ function initEvents() {
       if (!btn) return;
       const action = btn.dataset.adminStaffAction;
       const recId = btn.dataset.staffRecId;
-      if (action === "edit") {
+      if (action === "reset-password") {
+        handleResetStaffPassword(recId);
+      } else if (action === "edit") {
         const rec = state.adminStaffList.find((s) => s.id === recId);
         if (rec) openStaffEditorModal(rec);
       } else if (action === "toggle-active") {
         handleToggleStaffActive(recId);
       } else if (action === "delete") {
         handleDeleteStaff(recId);
+      }
+    });
+  }
+  if (els.staffCredentialsDialog) {
+    els.closeStaffCredentials.addEventListener("click", () => els.staffCredentialsDialog.close());
+    els.doneStaffCredentialsBtn.addEventListener("click", () => els.staffCredentialsDialog.close());
+    els.copyStaffCredentialsBtn.addEventListener("click", async () => {
+      const text = state.lastGeneratedCredentials
+        .map((r) => `${r.name} | ID: ${r.staffId} | Kata Laluan Sementara: ${r.tempPassword}`)
+        .join("\n");
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Semua kredensial sementara telah disalin ke papan klip.");
+      } catch {
+        showToast("Sila salin kredensial daripada jadual.");
+      }
+    });
+    bindBackdropClose(els.staffCredentialsDialog);
+  }
+  if (els.changePasswordDialog) {
+    els.changePasswordForm.addEventListener("submit", handleChangePasswordSubmit);
+    els.cpLogoutBtn.addEventListener("click", async () => {
+      els.changePasswordDialog.close();
+      await handleLogout();
+    });
+    els.changePasswordDialog.addEventListener("cancel", (e) => {
+      if (state.user && state.user.role === "staff" && state.user.mustChangePassword) {
+        e.preventDefault();
       }
     });
   }
