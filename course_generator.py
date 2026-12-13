@@ -574,7 +574,7 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
     return parsed
 
 
-def call_ai_gateway(prompt: str, system: str = "", model: str = "", timeout: int = 120) -> str:
+def call_ai_gateway(prompt: str, system: str = "", model: str = "", timeout: int = 90) -> str:
     """Panggil AI Gateway peribadi di VPS Singapore (qwen3.6-27b / qwen3.8-27b)."""
     url = os.environ.get("AI_GATEWAY_URL", "").strip()
     token = os.environ.get("AI_GATEWAY_TOKEN", "").strip()
@@ -586,17 +586,20 @@ def call_ai_gateway(prompt: str, system: str = "", model: str = "", timeout: int
         chosen_model = "qwen3.6-27b"
 
     payload: dict[str, Any] = {
-        "prompt": prompt,
-        "model": chosen_model,
+        "device_id": "wadahukur-portal",
+        "q": prompt[:980],
+        "deep": chosen_model == "qwen3.8-27b",
+        "stream": False,
     }
     if system.strip():
-        payload["system"] = system.strip()
+        payload["system"] = system.strip()[:1900]
 
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
+            "X-App-Token": token,
             "X-AI-Token": token,
             "User-Agent": "WadahUkurSPD-Portal/1.0",
         },
@@ -835,79 +838,49 @@ def build_course_with_ai(
                 mod["graphicCaption"] = f"Rajah ringkasan visual: {mod['title']}"
         return course
 
-    excerpt = re.sub(r"\s+\n", "\n", raw_text.strip())[:16000]
+    # Pecahkan dokumen kepada modul asas dahulu supaya setiap panggilan AI kekal padat (<980 aksara input, <600 token output)
+    inferred_title, base_modules = parse_notes_into_modules(
+        raw_text, fallback_title=title.strip() or "Kursus Pembacaan Dalaman"
+    )
+    selected_bases = base_modules[:5]
+
     system_prompt = (
-        "Anda ialah Pakar Reka Bentuk Pengajaran (Instructional Designer) untuk portal latihan rasmi "
-        "WadahUkur Seksyen Penawanan Data (BPT Sabah). "
-        "Tulis dalam Bahasa Melayu yang profesional, jelas, dan tepat berdasarkan dokumen sumber sahaja. "
-        "WAJIB pulangkan SATU objek JSON sah sahaja tanpa sebarang teks lain di luar JSON."
+        "Anda ialah Pakar Reka Bentuk Pengajaran portal latihan WadahUkur SPD (BPT Sabah). "
+        "Tulis dalam Bahasa Melayu profesional berdasarkan teks nota sahaja. "
+        "WAJIB pulangkan SATU objek JSON sah sahaja tanpa markdown atau teks tambahan di luar JSON. "
+        "Format JSON tepat:\n"
+        '{"title":"Tajuk modul kemas","summary":"Ringkasan modul 2 ayat","keyPoints":["Poin 1","Poin 2","Poin 3"],'
+        '"diagramType":"flow","diagramSteps":[{"label":"Langkah 1","detail":"Huraian ringkas"},'
+        '{"label":"Langkah 2","detail":"Huraian ringkas"},{"label":"Langkah 3","detail":"Huraian ringkas"}],'
+        '"imageQuery":"2-3 English keywords for Wikimedia photo",'
+        '"quiz":[{"prompt":"Soalan 1?","options":["A","B","C","D"],"correctIndex":0,"explanation":"Sebab ringkas"},'
+        '{"prompt":"Soalan 2?","options":["A","B","C","D"],"correctIndex":1,"explanation":"Sebab ringkas"}]}'
     )
 
-    user_prompt = f"""Bina satu kursus latihan dalaman interaktif berdasarkan dokumen nota di bawah.
-
-Keperluan struktur JSON (WAJIB ikut kunci tepat ini):
-{{
-  "title": "Tajuk kursus yang ringkas dan profesional",
-  "summary": "Ringkasan kursus 2 ayat",
-  "objectives": ["Objektif 1", "Objektif 2", "Objektif 3"],
-  "modules": [
-    {{
-      "title": "Tajuk Modul",
-      "content": "Kandungan bacaan 2 hingga 3 perenggan yang jelas, teratur, dan padat dengan fakta daripada dokumen (dipisahkan dengan \\n\\n).",
-      "keyPoints": ["Poin penting 1", "Poin penting 2", "Poin penting 3"],
-      "diagramType": "flow",
-      "diagramSteps": [
-        {{"label": "Tajuk Langkah 1 (3-5 patah)", "detail": "Huraian ringkas (5-10 patah)"}},
-        {{"label": "Tajuk Langkah 2", "detail": "Huraian ringkas"}},
-        {{"label": "Tajuk Langkah 3", "detail": "Huraian ringkas"}}
-      ],
-      "graphicCaption": "Keterangan ringkas bagi rajah visual modul ini",
-      "imageQuery": "2-4 English keywords for relevant Wikimedia Commons photo (e.g. 'topographic map surveying' or 'drone lidar mapping')"
-    }}
-  ],
-  "quiz": [
-    {{
-      "moduleTitle": "Tajuk Modul berkaitan",
-      "prompt": "Soalan aneka pilihan yang menguji pemahaman sebenar berdasarkan dokumen",
-      "options": ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D"],
-      "correctIndex": 0,
-      "explanation": "Penjelasan ringkas mengapa jawapan itu betul berdasarkan nota."
-    }}
-  ]
-}}
-
-Peraturan:
-- Hasilkan 3 hingga 5 modul bacaan yang meliputi seluruh isi penting dokumen.
-- `diagramType` mestilah salah satu daripada: "flow", "pillars", atau "checklist".
-- Hasilkan tepat {target_bank_size} soalan kuiz berkualiti (4 pilihan jawapan setiap soalan, `correctIndex` antara 0 hingga 3).
-- Jangan reka fakta yang bercanggah dengan dokumen.
-{f'- Gunakan tajuk kursus: "{title.strip()}"' if title.strip() else ''}
-
-DOKUMEN SUMBER:
-\"\"\"
-{excerpt}
-\"\"\""""
-
     try:
-        ai_raw = call_ai_gateway(prompt=user_prompt, system=system_prompt, model=ai_model, timeout=120)
-        parsed = _extract_json_object(ai_raw)
-
-        raw_modules = parsed.get("modules") or []
-        raw_quiz = parsed.get("quiz") or []
-        if not isinstance(raw_modules, list) or len(raw_modules) == 0:
-            raise ValueError("AI tidak memulangkan modul bacaan.")
-
         modules: list[dict[str, Any]] = []
-        for idx, rm in enumerate(raw_modules[:6], start=1):
-            if not isinstance(rm, dict):
-                continue
-            m_title = str(rm.get("title", "")).strip() or f"Modul {idx}"
-            m_content = str(rm.get("content", "")).strip()
-            if len(m_content) < 30:
-                continue
-            key_pts = [str(p).strip() for p in (rm.get("keyPoints") or []) if str(p).strip()][:5]
+        quiz: list[dict[str, Any]] = []
+        ai_success_count = 0
+
+        for idx, bmod in enumerate(selected_bases, start=1):
+            snippet = re.sub(r"\s+", " ", bmod.get("content", "")).strip()[:820]
+            q_prompt = f"Topik: {bmod['title'][:90]}\nNota: {snippet}"
+
+            try:
+                ai_raw = call_ai_gateway(prompt=q_prompt, system=system_prompt, model=ai_model, timeout=90)
+                parsed = _extract_json_object(ai_raw)
+                ai_success_count += 1
+            except Exception as mod_exc:
+                print(f"[AI Gateway] Modul {idx} gagal ({mod_exc}), guna kandungan asas.")
+                parsed = {}
+
+            m_title = str(parsed.get("title", "")).strip() or bmod["title"]
+            ai_summary = str(parsed.get("summary", "")).strip()
+            # Kekalkan kandungan penuh dokumen, tambah ringkasan AI di atas jika ada
+            m_content = f"{ai_summary}\n\n{bmod['content']}" if ai_summary and ai_summary not in bmod["content"] else bmod["content"]
+            key_pts = [str(p).strip() for p in (parsed.get("keyPoints") or []) if str(p).strip()][:5]
             if not key_pts:
-                key_pts = [_shorten(s, 130) for s in _split_sentences(m_content)[:3]]
+                key_pts = bmod.get("keyPoints") or [_shorten(s, 130) for s in _split_sentences(m_content)[:3]]
 
             word_count = len(m_content.split())
             est_minutes = max(2, min(15, math.ceil(word_count / 120)))
@@ -922,30 +895,24 @@ DOKUMEN SUMBER:
             }
 
             if include_graphics:
-                custom_svg = sanitize_svg(str(rm.get("svg", "")))
-                if custom_svg:
-                    mod_obj["graphicSvg"] = custom_svg
-                else:
-                    d_steps = [
-                        {
-                            "label": str(st.get("label", "")).strip(),
-                            "detail": str(st.get("detail", "")).strip(),
-                        }
-                        for st in (rm.get("diagramSteps") or [])
-                        if isinstance(st, dict) and str(st.get("label", "")).strip()
-                    ]
-                    if not d_steps:
-                        d_steps = [{"label": _shorten(pt, 30), "detail": ""} for pt in key_pts[:4]]
-                    d_type = str(rm.get("diagramType", "flow")).strip().lower()
-                    if d_type not in ("flow", "pillars", "checklist"):
-                        d_type = "flow"
-                    mod_obj["graphicSvg"] = build_module_infographic_svg(m_title, d_steps, d_type)
-                mod_obj["graphicCaption"] = (
-                    str(rm.get("graphicCaption", "")).strip() or f"Infografik ringkasan: {m_title}"
-                )
+                d_steps = [
+                    {
+                        "label": str(st.get("label", "")).strip(),
+                        "detail": str(st.get("detail", "")).strip(),
+                    }
+                    for st in (parsed.get("diagramSteps") or [])
+                    if isinstance(st, dict) and str(st.get("label", "")).strip()
+                ]
+                if not d_steps:
+                    d_steps = [{"label": _shorten(pt, 30), "detail": ""} for pt in key_pts[:4]]
+                d_type = str(parsed.get("diagramType", "flow")).strip().lower()
+                if d_type not in ("flow", "pillars", "checklist"):
+                    d_type = "flow"
+                mod_obj["graphicSvg"] = build_module_infographic_svg(m_title, d_steps, d_type)
+                mod_obj["graphicCaption"] = f"Infografik visual AI: {m_title}"
 
             if include_web_images:
-                img_q = str(rm.get("imageQuery", "")).strip()
+                img_q = str(parsed.get("imageQuery", "")).strip()
                 if img_q:
                     ref_img = fetch_wikimedia_image(img_q)
                     if ref_img:
@@ -953,49 +920,44 @@ DOKUMEN SUMBER:
 
             modules.append(mod_obj)
 
-        if not modules:
-            raise ValueError("Tiada modul bacaan yang sah daripada AI.")
+            for rq in (parsed.get("quiz") or [])[:4]:
+                if not isinstance(rq, dict):
+                    continue
+                q_text = str(rq.get("prompt") or rq.get("question") or "").strip()
+                opts = [str(o).strip() for o in (rq.get("options") or []) if str(o).strip()]
+                if not q_text or len(opts) < 4:
+                    continue
+                try:
+                    c_idx = int(rq.get("correctIndex", 0))
+                except (TypeError, ValueError):
+                    c_idx = 0
+                if c_idx < 0 or c_idx >= 4:
+                    c_idx = 0
+                quiz.append(
+                    {
+                        "id": f"q-{uuid.uuid4().hex[:6]}",
+                        "moduleTitle": m_title,
+                        "prompt": q_text,
+                        "options": opts[:4],
+                        "correctIndex": c_idx,
+                        "explanation": str(rq.get("explanation", "")).strip()
+                        or "Jawapan adalah berdasarkan kandungan rasmi dokumen latihan.",
+                    }
+                )
 
-        quiz: list[dict[str, Any]] = []
-        for rq in raw_quiz[:20]:
-            if not isinstance(rq, dict):
-                continue
-            q_prompt = str(rq.get("prompt") or rq.get("question") or "").strip()
-            opts = [str(o).strip() for o in (rq.get("options") or []) if str(o).strip()]
-            if not q_prompt or len(opts) < 4:
-                continue
-            try:
-                c_idx = int(rq.get("correctIndex", 0))
-            except (TypeError, ValueError):
-                c_idx = 0
-            if c_idx < 0 or c_idx >= 4:
-                c_idx = 0
-            quiz.append(
-                {
-                    "id": f"q-{uuid.uuid4().hex[:6]}",
-                    "moduleTitle": str(rq.get("moduleTitle", "")).strip() or modules[0]["title"],
-                    "prompt": q_prompt,
-                    "options": opts[:4],
-                    "correctIndex": c_idx,
-                    "explanation": str(rq.get("explanation", "")).strip()
-                    or "Jawapan adalah berdasarkan kandungan rasmi dokumen latihan.",
-                }
-            )
+        if ai_success_count == 0:
+            raise RuntimeError("Semua panggilan modul ke AI Gateway VPS gagal.")
 
-        if len(quiz) < 3:
-            quiz.extend(generate_quiz_from_modules(modules, desired_count=max(3, target_bank_size - len(quiz))))
+        if len(quiz) < target_bank_size:
+            extra_quiz = generate_quiz_from_modules(modules, desired_count=target_bank_size - len(quiz))
+            quiz.extend(extra_quiz)
 
         effective_pick = min(pick_count, len(quiz))
         total_minutes = sum(m["estMinutes"] for m in modules)
         duration_hours = max(1, math.ceil(total_minutes / 60))
-        final_title = title.strip() or str(parsed.get("title", "")).strip() or "Kursus Latihan Dalaman"
-        final_summary = (
-            str(parsed.get("summary", "")).strip()
-            or _shorten(modules[0]["content"], 170)
-        )
-        final_objectives = [
-            str(o).strip() for o in (parsed.get("objectives") or []) if str(o).strip()
-        ][:5] or [f"Memahami dan menguasai topik: {m['title']}" for m in modules[:4]]
+        final_title = title.strip() or inferred_title or "Kursus Latihan Dalaman"
+        final_summary = _shorten(modules[0]["content"].split("\n\n")[0], 175)
+        final_objectives = [f"Memahami dan menguasai topik: {m['title']}" for m in modules[:4]]
 
         return {
             "id": f"kdp-{uuid.uuid4().hex[:6]}",
